@@ -48,8 +48,9 @@
     .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
-      cursor: pointer; transition: all 0.15s;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
     }
+    select.btn { text-overflow: ellipsis; overflow: hidden; height: 30px; }
     .btn:hover { border-color: var(--accent); color: #fff; }
     .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
 
@@ -166,25 +167,25 @@
     <div class="toolbar">
       <button id="btnSingle" class="btn active">Chi tiết 1 mẫu</button>
       <button id="btnLineup" class="btn">So sánh tất cả 6 mẫu</button>
-      <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:250px;">
-        <option value="">-- Chọn Mocap thật (Unitree G1) --</option>
-        <option value="atom_dance">🕺 Atom Entrance Dance 12s (Ghép 4 Mocap thật · 60 FPS)</option>
-        <option value="dance_shuffle">🕺 Shuffle Dance (exptech/g1-moves · 60 FPS)</option>
-        <option value="atom_boxing_7s_mocap">🥊 Atom Boxing 7s (Ghép 5 Mocap thật · 60 FPS)</option>
-        <option value="atom_boxing_7s">🥊 Atom Boxing 7s (Biên đạo theo clip · 60 FPS)</option>
-        <option value="karate_spin">🥋 Karate Spin (exptech/g1-moves)</option>
-        <option value="karate_attack">🥋 Karate Attack Combo (exptech/g1-moves)</option>
-        <option value="karate_chops">🥋 Karate Crazy Chops (exptech/g1-moves)</option>
-        <option value="lafan1_fight1">🥊 LAFAN1 Fight 1 (Ubisoft Mocap)</option>
-        <option value="lafan1_fight_sports">🥊 LAFAN1 Fight & Sports (Ubisoft)</option>
-        <option value="lafan1_dance1">💃 LAFAN1 Dance 1 (Ubisoft Mocap)</option>
-        <option value="lafan1_jumps1">🤸 LAFAN1 Jumps / Parkour (Ubisoft)</option>
+      <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:210px;">
+        <option value="">-- Chọn Mocap G1 --</option>
+        <option value="atom_dance">🕺 Atom Dance 12s (60 FPS)</option>
+        <option value="dance_shuffle">🕺 Shuffle Dance (60 FPS)</option>
+        <option value="atom_boxing_7s_mocap">🥊 Atom Boxing 7s (Mocap)</option>
+        <option value="atom_boxing_7s">🥊 Atom Boxing 7s (Clip)</option>
+        <option value="karate_spin">🥋 Karate Spin (60 FPS)</option>
+        <option value="karate_attack">🥋 Karate Attack (60 FPS)</option>
+        <option value="karate_chops">🥋 Karate Chops (60 FPS)</option>
+        <option value="lafan1_fight1">🥊 LAFAN1 Fight 1 (30 FPS)</option>
+        <option value="lafan1_fight_sports">🥊 LAFAN1 Sports (30 FPS)</option>
+        <option value="lafan1_dance1">💃 LAFAN1 Dance 1 (30 FPS)</option>
+        <option value="lafan1_jumps1">🤸 LAFAN1 Jumps (30 FPS)</option>
       </select>
-      <select id="outfitSelect" class="btn" style="border-color:#a78bfa; color:#ddd6fe; background:#191624; max-width:220px;">
-        <option value="">-- Outfit G1 (Mặc định) --</option>
-        <option value="streetwear">🧥 Outfit 1: Hoodie + Kính mát</option>
-        <option value="casual">👕 Outfit 2: T-Shirt + Kính mát</option>
-        <option value="cyber">🪖 Outfit 3: Cyber Helmet + Hoodie</option>
+      <select id="outfitSelect" class="btn" style="border-color:#a78bfa; color:#ddd6fe; background:#191624; max-width:170px;">
+        <option value="">-- Outfit G1 --</option>
+        <option value="streetwear">🧥 Hoodie + Kính</option>
+        <option value="casual">👕 T-Shirt + Kính</option>
+        <option value="cyber">🪖 Cyber Helmet</option>
       </select>
       <button id="btnAutoRotate" class="btn">Xoay 360°</button>
       <button id="btnWireframe" class="btn">Khung dây</button>
@@ -762,20 +763,39 @@
         }
       }
 
-      // Close fists slightly during Karate/Fight/Boxing clips for realistic look
+      // Dynamic 3-finger hand coupling (clench fist on fights or high sky-fist pumps, open on wide dance moves)
       const isFight = mocapState.clipId.includes('karate') || mocapState.clipId.includes('fight') || mocapState.clipId.includes('boxing');
-      const fistVal = isFight ? 1.25 : 0.15;
+      const lShPitch = row[22], rShPitch = row[29];
+      const lFist = isFight ? 1.25 : (lShPitch < -1.30 ? 1.15 : 0.22);
+      const rFist = isFight ? 1.25 : (rShPitch < -1.30 ? 1.15 : 0.22);
       if (entry.robot.joints && entry.robot.joints['left_hand_index_0_joint']) {
-        entry.robot.setJointValue('left_hand_index_0_joint', -fistVal);
-        entry.robot.setJointValue('left_hand_index_1_joint', -fistVal);
-        entry.robot.setJointValue('left_hand_middle_0_joint', -fistVal);
-        entry.robot.setJointValue('left_hand_middle_1_joint', -fistVal);
-        entry.robot.setJointValue('left_hand_thumb_1_joint', fistVal * 0.55);
-        entry.robot.setJointValue('right_hand_index_0_joint', fistVal);
-        entry.robot.setJointValue('right_hand_index_1_joint', fistVal);
-        entry.robot.setJointValue('right_hand_middle_0_joint', fistVal);
-        entry.robot.setJointValue('right_hand_middle_1_joint', fistVal);
-        entry.robot.setJointValue('right_hand_thumb_1_joint', -fistVal * 0.55);
+        entry.robot.setJointValue('left_hand_index_0_joint', -lFist);
+        entry.robot.setJointValue('left_hand_index_1_joint', -lFist);
+        entry.robot.setJointValue('left_hand_middle_0_joint', -lFist);
+        entry.robot.setJointValue('left_hand_middle_1_joint', -lFist);
+        entry.robot.setJointValue('left_hand_thumb_1_joint', lFist * 0.55);
+        entry.robot.setJointValue('right_hand_index_0_joint', rFist);
+        entry.robot.setJointValue('right_hand_index_1_joint', rFist);
+        entry.robot.setJointValue('right_hand_middle_0_joint', rFist);
+        entry.robot.setJointValue('right_hand_middle_1_joint', rFist);
+        entry.robot.setJointValue('right_hand_thumb_1_joint', -rFist * 0.55);
+      }
+
+      // FK Foot Grounding: keep lowest foot planted flush on y = 0 (zero floating or sinking)
+      entry.robot.updateMatrixWorld(true);
+      const lFoot = entry.robot.links && entry.robot.links['left_ankle_roll_link'];
+      const rFoot = entry.robot.links && entry.robot.links['right_ankle_roll_link'];
+      if (lFoot && rFoot) {
+        const lPos = new THREE.Vector3().setFromMatrixPosition(lFoot.matrixWorld);
+        const rPos = new THREE.Vector3().setFromMatrixPosition(rFoot.matrixWorld);
+        const lowestSoleY = Math.min(lPos.y, rPos.y) - 0.032;
+        entry.robot.position.y -= lowestSoleY;
+      }
+
+      // Smooth Camera Follow when Lock XZ is OFF (eliminates foot skating while staying centered)
+      if (!mocapState.lockXZ) {
+        controls.target.x += (entry.robot.position.x - controls.target.x) * 0.12;
+        controls.target.z += (entry.robot.position.z - controls.target.z) * 0.12;
       }
 
       const scrub = document.getElementById('mocapScrub');
@@ -830,9 +850,9 @@
         document.getElementById('hudMovePill').style.display = 'inline-flex';
         document.getElementById('hudMoveText').textContent = `${clip.label} · ${clip.source}`;
 
-        // Nice dynamic camera angle for mocap
+        // Front-facing audience camera angle for mocap
         controls.target.set(0, 0.72, 0);
-        camera.position.set(1.65, 1.15, 2.05);
+        camera.position.set(1.95, 1.05, 0.55);
         controls.update();
 
         const g1 = modelCache.get('unitree_g1');
