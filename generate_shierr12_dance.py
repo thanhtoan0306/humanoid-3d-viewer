@@ -29,18 +29,18 @@ JOINTS = [
     'right_elbow_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
 ]
 
-# Wide ready stance matching frames 1-3
+# Straight A-frame ready stance matching frames 1-5 (0.0s - 2.0s)
 WIDE = {
-    'root_z': 0.76, 'root_yaw': 0.0, 'root_pitch': 0.0, 'root_roll': 0.0,
-    'left_hip_pitch_joint': -0.14, 'left_hip_roll_joint': 0.22, 'left_hip_yaw_joint': 0.06,
-    'left_knee_joint': 0.28, 'left_ankle_pitch_joint': -0.14, 'left_ankle_roll_joint': -0.20,
-    'right_hip_pitch_joint': -0.14, 'right_hip_roll_joint': -0.22, 'right_hip_yaw_joint': -0.06,
-    'right_knee_joint': 0.28, 'right_ankle_pitch_joint': -0.14, 'right_ankle_roll_joint': 0.20,
-    'waist_yaw_joint': 0.0, 'waist_roll_joint': 0.0, 'waist_pitch_joint': 0.02,
-    'left_shoulder_pitch_joint': 0.08, 'left_shoulder_roll_joint': 0.16, 'left_shoulder_yaw_joint': 0.0,
-    'left_elbow_joint': 0.95, 'left_wrist_roll_joint': 0.0, 'left_wrist_pitch_joint': 0.0, 'left_wrist_yaw_joint': 0.0,
-    'right_shoulder_pitch_joint': 0.08, 'right_shoulder_roll_joint': -0.16, 'right_shoulder_yaw_joint': 0.0,
-    'right_elbow_joint': 0.95, 'right_wrist_roll_joint': 0.0, 'right_wrist_pitch_joint': 0.0, 'right_wrist_yaw_joint': 0.0,
+    'root_z': 0.78, 'root_yaw': 0.0, 'root_pitch': 0.0, 'root_roll': 0.0,
+    'left_hip_pitch_joint': -0.04, 'left_hip_roll_joint': 0.14, 'left_hip_yaw_joint': 0.04,
+    'left_knee_joint': 0.08, 'left_ankle_pitch_joint': -0.04, 'left_ankle_roll_joint': -0.14,
+    'right_hip_pitch_joint': -0.04, 'right_hip_roll_joint': -0.14, 'right_hip_yaw_joint': -0.04,
+    'right_knee_joint': 0.08, 'right_ankle_pitch_joint': -0.04, 'right_ankle_roll_joint': 0.14,
+    'waist_yaw_joint': 0.0, 'waist_roll_joint': 0.0, 'waist_pitch_joint': 0.0,
+    'left_shoulder_pitch_joint': 0.02, 'left_shoulder_roll_joint': 0.08, 'left_shoulder_yaw_joint': 0.0,
+    'left_elbow_joint': 1.40, 'left_wrist_roll_joint': 0.0, 'left_wrist_pitch_joint': 0.0, 'left_wrist_yaw_joint': 0.0,
+    'right_shoulder_pitch_joint': 0.02, 'right_shoulder_roll_joint': -0.08, 'right_shoulder_yaw_joint': 0.0,
+    'right_elbow_joint': 1.40, 'right_wrist_roll_joint': 0.0, 'right_wrist_pitch_joint': 0.0, 'right_wrist_yaw_joint': 0.0,
 }
 
 def pose(**kw):
@@ -49,38 +49,56 @@ def pose(**kw):
     return p
 
 KEYFRAMES = [
-    # 0.0s - 2.0s: Wide ready stance with slight beat anticipation
+    # --- BLOCK 1 (0.0s - 2.5s): Re-learned frame-by-frame from 0.5s composite ---
+    # 0.0s - 2.0s: Straight A-stance, both arms straight down at sides
     (0.00, pose()),
-    (1.80, pose(waist_pitch_joint=0.05, left_knee_joint=0.34, right_knee_joint=0.34)),
+    (2.00, pose()),
 
-    # 2.5s - 3.5s: Left hand point forward toward camera (Frames 4-5)
-    (2.55, pose(
-        waist_yaw_joint=-0.12, waist_roll_joint=0.06,
-        left_shoulder_pitch_joint=-1.28, left_shoulder_roll_joint=0.14, left_shoulder_yaw_joint=-0.10, left_elbow_joint=0.45,
-        right_shoulder_pitch_joint=-0.25, right_shoulder_roll_joint=-0.22, right_elbow_joint=0.10,
-    )),
-    (3.35, pose(
-        waist_yaw_joint=-0.18, waist_roll_joint=0.08,
-        left_shoulder_pitch_joint=-1.48, left_shoulder_roll_joint=0.10, left_shoulder_yaw_joint=0.0, left_elbow_joint=1.15,
-        right_shoulder_pitch_joint=-0.30, right_shoulder_roll_joint=-0.24, right_elbow_joint=-0.15,
+    # 2.5s: Left arm points straight forward at chest height, right arm stays down at side
+    (2.50, pose(
+        waist_yaw_joint=-0.06,
+        left_shoulder_pitch_joint=-1.15, left_shoulder_roll_joint=0.08, left_shoulder_yaw_joint=-0.06, left_elbow_joint=1.18,
     )),
 
-    # 4.1s - 5.7s: Horizontal elbow/arm pumps & chest cross (Frames 6-8) — FIXED higher elbow & clearer waist twist
-    (4.10, pose(
-        waist_yaw_joint=0.18, waist_roll_joint=-0.12,
-        left_shoulder_pitch_joint=-0.82, left_shoulder_roll_joint=1.24, left_elbow_joint=0.05,
-        right_shoulder_pitch_joint=-0.62, right_shoulder_roll_joint=-0.95, right_elbow_joint=-0.50,
+    # --- BLOCK 2 (3.0s - 5.5s): Re-learned frame-by-frame from 0.5s composite ---
+    # 3.0s: Left arm extends wider forward-left with open palm, right arm stays down
+    (3.00, pose(
+        waist_yaw_joint=-0.10,
+        left_shoulder_pitch_joint=-1.24, left_shoulder_roll_joint=0.28, left_shoulder_yaw_joint=0.0, left_elbow_joint=1.22,
     )),
-    (4.85, pose(
-        waist_yaw_joint=-0.18, waist_roll_joint=0.12,
-        left_shoulder_pitch_joint=-0.98, left_shoulder_roll_joint=1.08, left_elbow_joint=-0.45,
-        right_shoulder_pitch_joint=-0.82, right_shoulder_roll_joint=-1.22, right_elbow_joint=0.05,
+
+    # 3.5s: Left elbow bends up near left shoulder; right arm slightly out low at hip
+    (3.50, pose(
+        waist_yaw_joint=0.06,
+        left_shoulder_pitch_joint=-0.85, left_shoulder_roll_joint=0.32, left_shoulder_yaw_joint=-0.15, left_elbow_joint=-0.52,
+        right_shoulder_pitch_joint=0.04, right_shoulder_roll_joint=-0.34, right_elbow_joint=1.32,
     )),
-    (5.55, pose(
-        waist_yaw_joint=0.28, waist_roll_joint=-0.14,
-        left_hip_pitch_joint=-0.26, left_knee_joint=0.48, left_ankle_pitch_joint=-0.22,
-        right_shoulder_pitch_joint=-1.12, right_shoulder_roll_joint=-0.30, right_shoulder_yaw_joint=0.95, right_elbow_joint=-0.42,
-        left_shoulder_pitch_joint=-0.58, left_shoulder_roll_joint=0.62, left_elbow_joint=-0.25,
+
+    # 4.0s: BOTH arms extended straight diagonally down in wide A-spread (~45 deg)
+    (4.00, pose(
+        left_shoulder_pitch_joint=0.02, left_shoulder_roll_joint=0.72, left_shoulder_yaw_joint=0.0, left_elbow_joint=1.42,
+        right_shoulder_pitch_joint=0.02, right_shoulder_roll_joint=-0.72, right_shoulder_yaw_joint=0.0, right_elbow_joint=1.42,
+    )),
+
+    # 4.5s: Left forearm horizontal across chin/face, right forearm across chest/belly
+    (4.50, pose(
+        waist_roll_joint=0.10, waist_yaw_joint=-0.08,
+        left_shoulder_pitch_joint=-1.48, left_shoulder_roll_joint=0.65, left_shoulder_yaw_joint=-0.88, left_elbow_joint=-0.58,
+        right_shoulder_pitch_joint=-0.72, right_shoulder_roll_joint=-0.25, right_shoulder_yaw_joint=0.78, right_elbow_joint=-0.42,
+    )),
+
+    # 5.0s: BOTH arms extended straight out horizontally in crisp T-pose (90 deg)
+    (5.00, pose(
+        waist_roll_joint=0.0, waist_yaw_joint=0.0,
+        left_shoulder_pitch_joint=-0.12, left_shoulder_roll_joint=1.46, left_shoulder_yaw_joint=0.0, left_elbow_joint=1.42,
+        right_shoulder_pitch_joint=-0.12, right_shoulder_roll_joint=-1.46, right_shoulder_yaw_joint=0.0, right_elbow_joint=1.42,
+    )),
+
+    # 5.5s: Right forearm horizontal across forehead/eyes, left arm bent low at waist
+    (5.50, pose(
+        waist_roll_joint=-0.10, waist_yaw_joint=0.10,
+        right_shoulder_pitch_joint=-1.68, right_shoulder_roll_joint=-0.62, right_shoulder_yaw_joint=0.92, right_elbow_joint=-0.65,
+        left_shoulder_pitch_joint=-0.12, left_shoulder_roll_joint=0.35, left_shoulder_yaw_joint=0.0, left_elbow_joint=0.22,
     )),
 
     # 6.4s - 7.3s: Big diagonal arm sweeps — right high, then quick step-in & left straight sky-high (Frames 9-10)
