@@ -92,22 +92,22 @@ def main():
         nr[20] = -0.04                    # waist_roll
         nr[21] = 0.28 + bob               # waist_pitch (hunched forward)
 
-        # --- LEFT ARM (22..28): Support hand forward under rifle handguard ---
-        nr[22] = -1.08 + bob * 0.6        # left_shoulder_pitch
-        nr[23] = 0.04                     # left_shoulder_roll
-        nr[24] = -0.62                    # left_shoulder_yaw (reach across to barrel)
-        nr[25] = -0.22                    # left_elbow
-        nr[26] = -0.75                    # left_wrist_roll (palm up supporting barrel)
-        nr[27] = 0.15                     # left_wrist_pitch
+        # --- LEFT ARM (22..28): Support hand extended forward under M4A1 handguard ---
+        nr[22] = -1.12 + bob * 0.4        # left_shoulder_pitch
+        nr[23] = 0.02                     # left_shoulder_roll
+        nr[24] = -0.46                    # left_shoulder_yaw (reach across to handguard)
+        nr[25] = 0.28                     # left_elbow (extended forward under barrel)
+        nr[26] = -0.85                    # left_wrist_roll (palm up cradling handguard)
+        nr[27] = 0.10                     # left_wrist_pitch
         nr[28] = 0.0                      # left_wrist_yaw
 
-        # --- RIGHT ARM (29..35): Trigger hand tucked at shoulder pocket ---
-        nr[29] = -0.76 + bob * 0.6        # right_shoulder_pitch
-        nr[30] = -0.14                    # right_shoulder_roll
-        nr[31] = 0.30                     # right_shoulder_yaw
-        nr[32] = -0.72                    # right_elbow (stock tucked into shoulder)
-        nr[33] = 0.15                     # right_wrist_roll
-        nr[34] = 0.22                     # right_wrist_pitch
+        # --- RIGHT ARM (29..35): Trigger hand on pistol grip, stock in shoulder pocket ---
+        nr[29] = -0.62 + bob * 0.4        # right_shoulder_pitch
+        nr[30] = -0.18                    # right_shoulder_roll
+        nr[31] = 0.24                     # right_shoulder_yaw
+        nr[32] = -0.45                    # right_elbow (grip aligned with pistol grip)
+        nr[33] = 0.10                     # right_wrist_roll
+        nr[34] = 0.15                     # right_wrist_pitch
         nr[35] = 0.0                      # right_wrist_yaw
 
         out.append(nr)
