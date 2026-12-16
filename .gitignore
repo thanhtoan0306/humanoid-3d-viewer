@@ -2,5 +2,6 @@ node_modules/
 models/
 motions/
 outfits/
+study/frames/
 .DS_Store
 *.log

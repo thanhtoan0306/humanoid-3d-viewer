@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Học Tập Motion G1 — Đối Chiếu Từng 0.5s Video Gốc vs Unitree G1 3D</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./node_modules/three/build/three.module.js",
+      "three/": "./node_modules/three/",
+      "three/addons/": "./node_modules/three/examples/jsm/",
+      "urdf-loader": "./node_modules/urdf-loader/src/URDFLoader.js"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #111827;
+      --card-2: #182234;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 18px; background: rgba(17,24,39,0.94); border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .title-wrap h1 { font-size: 15px; font-weight: 700; }
+    .title-wrap p { font-size: 12px; color: var(--muted); }
+    .btn {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+
+    /* Live Side-by-Side Comparison Stage */
+    .stage-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .stage-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .compare-grid {
+      display: grid; grid-template-columns: 320px 1fr 270px; gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+    .pane-box {
+      background: #080c13; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .pane-head {
+      padding: 8px 12px; background: var(--card-2); border-bottom: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center;
+    }
+    #refImg {
+      width: 100%; height: 430px; object-fit: contain; background: #05080e; display: block;
+    }
+    #glWrap { width: 100%; height: 430px; position: relative; }
+    #glWrap canvas { width: 100%; height: 100%; display: block; }
+
+    .metrics-box {
+      padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 12px;
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600;
+    }
+    .badge-ok { background: rgba(52,211,153,0.16); color: var(--ok); border: 1px solid rgba(52,211,153,0.35); }
+    .badge-warn { background: rgba(251,191,36,0.16); color: var(--warn); border: 1px solid rgba(251,191,36,0.35); }
+    .joint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .j-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+      font-family: ui-monospace, monospace; font-size: 11px;
+    }
+    .j-item span { display: block; color: var(--muted); font-size: 10px; font-family: sans-serif; }
+
+    /* 30-Frame 0.5s Grid */
+    .section-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .frame-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px;
+    }
+    .frame-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px; overflow: hidden;
+      cursor: pointer; transition: transform 0.12s, border-color 0.12s; display: flex; flex-direction: column;
+    }
+    .frame-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .frame-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.3); }
+    .frame-card img { width: 100%; aspect-ratio: 9/13; object-fit: cover; object-position: top; background: #05080e; }
+    .frame-meta { padding: 7px 8px; font-size: 11px; display: flex; flex-direction: column; gap: 3px; }
+    .frame-top { display: flex; justify-content: space-between; align-items: center; }
+    .frame-time { font-family: ui-monospace, monospace; font-weight: 700; color: var(--accent); }
+    .frame-desc { color: var(--muted); line-height: 1.35; }
+
+    /* Learning Roadmap */
+    .roadmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .step-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;
+    }
+    .step-num {
+      font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .step-card h3 { font-size: 14px; font-weight: 700; }
+    .step-card ul { padding-left: 16px; color: #cbd5e1; display: flex; flex-direction: column; gap: 4px; }
+    .step-card code {
+      background: var(--card-2); padding: 1px 5px; border-radius: 4px; font-size: 11px; color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-wrap">
+    <h1>Học Tập Motion Unitree G1 — So Sánh Từng 0.5s (Video Gốc vs 3D)</h1>
+    <p>Đối chiếu 30 khung hình trích mỗi 0.5s từ TikTok @shierr12 (14.8s) với 29 khớp URDF thật của G1 & Lộ trình học tiếp</p>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <a href="./index.html" class="btn">← Về 3D Viewer chính</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- SECTION 1: LIVE 0.5s COMPARISON STAGE -->
+  <section class="stage-card">
+    <div class="stage-bar">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button id="btnPrev" class="btn">◀ -0.5s</button>
+        <button id="btnNext" class="btn">▶ +0.5s</button>
+        <button id="btnAuto" class="btn">▶ Tự chạy từng 0.5s</button>
+        <strong id="curTimeLabel" style="font-family:ui-monospace,monospace; color:var(--accent); font-size:14px;">t = 0.0s (Frame 1/30)</strong>
+      </div>
+      <input id="stepSlider" type="range" min="0" max="29" value="0" style="flex:1; min-width:180px; max-width:360px; accent-color:#38bdf8;" />
+    </div>
+
+    <div class="compare-grid">
+      <!-- Left: Original Video 0.5s Frame -->
+      <div class="pane-box">
+        <div class="pane-head">
+          <span>Ảnh gốc Video (@shierr12)</span>
+          <span id="refTimeBadge" style="font-family:ui-monospace,monospace; color:var(--accent);">0.0s</span>
+        </div>
+        <img id="refImg" src="./study/frames/frame_01.jpg" alt="Original frame" />
+      </div>
+
+      <!-- Center: Live 3D Unitree G1 synced to exact 0.5s timestamp -->
+      <div class="pane-box">
+        <div class="pane-head">
+          <span>Mô phỏng Unitree G1 3D (Kéo để xoay 360°)</span>
+          <span id="csvFrameBadge" style="font-family:ui-monospace,monospace; color:var(--ok);">CSV #0 / 888</span>
+        </div>
+        <div id="glWrap"></div>
+      </div>
+
+      <!-- Right: Frame Analysis & Joint Readout -->
+      <div class="metrics-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong id="moveTitle" style="font-size:13.5px;">Tấn rộng chuẩn bị</strong>
+          <span id="matchBadge" class="badge badge-ok">Khớp tốt</span>
+        </div>
+        <p id="moveNote" style="color:#cbd5e1; font-size:12px;"></p>
+
+        <div style="font-weight:600; color:var(--muted); margin-top:2px;">Góc khớp G1 tại mốc này:</div>
+        <div id="jointReadout" class="joint-grid"></div>
+
+        <div style="margin-top:auto; padding-top:8px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted);">
+          <strong>Gợi ý tinh chỉnh mốc này:</strong>
+          <div id="fixTip" style="color:#fde68a; margin-top:3px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ALL 30 FRAMES (EVERY 0.5s) -->
+  <section style="display:flex; flex-direction:column; gap:10px;">
+    <div class="section-title">
+      <span>Bảng Đối Chiếu 30 Mốc Thời Gian (Mỗi 0.5s: 0.0s → 14.5s)</span>
+      <span style="font-size:12px; font-weight:400; color:var(--muted);">Bấm vào bất kỳ frame nào để G1 3D nhảy đúng đến mốc đó</span>
+    </div>
+    <div id="frameGrid" class="frame-grid"></div>
+  </section>
+
+  <!-- SECTION 3: LEARNING ROADMAP -->
+  <section style="display:flex; flex-direction:column; gap:10px;">
+    <div class="section-title">
+      <span>Kế Hoạch Học Tiếp (Từ 0.5s Keyframe → Tự Động Hóa AI Pose-to-G1)</span>
+    </div>
+    <div class="roadmap-grid">
+      <div class="step-card">
+        <div class="step-num">Giai đoạn 1 · Hiện tại</div>
+        <h3>Tinh chỉnh chuẩn từng mốc 0.5s</h3>
+        <ul>
+          <li>Dùng bảng 30 mốc phía trên rà các ô gắn nhãn <strong>Cần chỉnh</strong> (đặc biệt mốc <code>6.5s–9.5s</code> đá chân ngang & <code>12.0s–13.5s</code> cẳng tay ngang trán).</li>
+          <li>Cập nhật lại góc khớp tương ứng trong <code>generate_shierr12_dance.py</code> và chạy lại để đối chiếu ngay.</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">Giai đoạn 2 · Trích xương AI</div>
+        <h3>Video → Xương 3D tự động (30 FPS)</h3>
+        <ul>
+          <li>Thay vì đặt keyframe tay mỗi 0.5s, chạy AI Pose Estimation trên <code>shierr12.mp4</code> (ví dụ <code>MediaPipe Pose</code>, <code>RTMPose3D</code>, hoặc <code>GVHMR / WHAM</code> xuất chuẩn SMPL 3D).</li>
+          <li>Lấy trọn vẹn chuyển động tự nhiên ở mức <strong>30 khung hình/giây</strong> (nhanh hơn 15 lần so với mốc 0.5s).</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">Giai đoạn 3 · Retargeting IK</div>
+        <h3>Xương người → 29 khớp G1 (GMR / Mink IK)</h3>
+        <ul>
+          <li>Ánh xạ chuỗi SMPL/BVH sang đúng chiều dài xương & giới hạn servo của <code>g1_29dof_with_hand.urdf</code> bằng <strong>GMR</strong> hoặc <strong>Mink IK</strong>.</li>
+          <li>Bật ràng buộc <strong>Foot-Locking</strong> (khóa bàn chân trụ), chống xuyên tay–ngực và lọc nhiễu Savitzky-Golay.</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">Giai đoạn 4 · Vật lý & Sim-to-Real</div>
+        <h3>Kiểm chứng cân bằng trong MuJoCo / Isaac Lab</h3>
+        <ul>
+          <li>Nạp file <code>.csv</code> vào trình mô phỏng vật lý có trọng lực (MuJoCo / Isaac Lab) để kiểm tra xem G1 có bị ngã ở pha đá chân <code>8.5s–9.0s</code> không.</li>
+          <li>Huấn luyện RL motion-tracking policy (PPO / BeyondMimic) xuất ra <code>.onnx</code> để chạy trên robot thật ngoài đời.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+  import URDFLoader from 'urdf-loader';
+
+  // 30 frames (0.0s .. 14.5s, step 0.5s)
+  const FRAMES_META = [
+    { t: 0.0, title: 'Tấn rộng chuẩn bị', ok: true,  note: 'Chân mở rộng bằng hơn vai, hai tay thả xuôi.', tip: 'Đã khớp tốt tư thế mở màn.' },
+    { t: 0.5, title: 'Đứng tấn ổn định', ok: true,  note: 'Giữ tấn rộng, nhún nhẹ theo nhịp nhạc.', tip: 'Khớp tốt.' },
+    { t: 1.0, title: 'Đứng tấn chờ nhịp', ok: true,  note: 'Giữ trọng tâm giữa hai chân.', tip: 'Khớp tốt.' },
+    { t: 1.5, title: 'Chuẩn bị nâng tay', ok: true,  note: 'Gối chùng nhẹ chuẩn bị vào nhịp đầu.', tip: 'Khớp tốt.' },
+    { t: 2.0, title: 'Bắt đầu nhấc tay trái', ok: true, note: 'Tay trái bắt đầu đưa lên trước ngực.', tip: 'Có thể tăng nhẹ tốc độ nhấc tay sớm hơn 0.2s.' },
+    { t: 2.5, title: 'Chỉ tay trái về camera', ok: true, note: 'Tay trái vươn trước, tay phải gập nhẹ ngang eo.', tip: 'Khớp hướng chỉ tay tốt.' },
+    { t: 3.0, title: 'Duỗi thẳng tay trái chỉ', ok: true, note: 'Cánh tay trái duỗi thẳng hướng camera.', tip: 'Khớp tốt.' },
+    { t: 3.5, title: 'Thu tay về ngang vai', ok: true, note: 'Chuyển từ chỉ tay sang đánh khuỷu ngang.', tip: 'Khớp mượt.' },
+    { t: 4.0, title: 'Đánh khuỷu ngang (Trái)', ok: false, note: 'Hai khuỷu tay giơ ngang vai, lắc hông.', tip: 'Nâng thêm left_shoulder_roll ~+0.15 rad để khuỷu cao ngang vai hơn.' },
+    { t: 4.5, title: 'Đánh khuỷu ngang (Phải)', ok: true, note: 'Đổi bên nhịp nhàng, nghiêng eo nhẹ.', tip: 'Khớp nhịp tốt.' },
+    { t: 5.0, title: 'Đưa tay ngang trước ngực', ok: true, note: 'Đánh tay phải ngang ngực, tay trái mở.', tip: 'Khớp tốt.' },
+    { t: 5.5, title: 'Khoanh chéo ngang ngực', ok: false, note: 'Chuyển trọng tâm sang chân trái, tay phải vắt ngang.', tip: 'Tăng nhẹ waist_yaw để vai xoay rõ hơn như video.' },
+    { t: 6.0, title: 'Mở tay chuẩn bị quạt chéo', ok: true, note: 'Hạ tay lấy đà quạt chéo lên cao.', tip: 'Khớp tốt.' },
+    { t: 6.5, title: 'Quạt tay phải chéo lên cao', ok: true, note: 'Tay phải vươn cao chéo, tay trái mở ngang.', tip: 'Rất giống góc tay gốc.' },
+    { t: 7.0, title: 'Bước chụm chân & vung trái', ok: false, note: 'Hai chân bước chụm lại, tay trái vung cao chéo lên trời.', tip: 'Cần khép hông nhanh hơn chút ở 7.0s–7.3s và vươn tay trái thẳng hơn.' },
+    { t: 7.5, title: 'Hạ tay chuẩn bị ôm chéo', ok: true, note: 'Từ tay trái cao kéo chéo về trước ngực.', tip: 'Khớp tốt.' },
+    { t: 8.0, title: 'Ôm chéo hai tay trước ngực', ok: true, note: 'Chùng gối nghiêng sang phải, hai tay khoanh trước ngực.', tip: 'Khớp tốt.' },
+    { t: 8.5, title: 'Chuẩn bị đá/chạm chân trái', ok: false, note: 'Dồn trọng tâm sang chân phải, nhấc chân trái ra ngang.', tip: 'Cần nghiêng thân (root_roll) rõ hơn để giữ thăng bằng 1 chân.' },
+    { t: 9.0, title: 'Đá chân trái ngang & tay trái cao', ok: false, note: 'Chân trái vung ngang, tay phải gập hông, tay trái vung cao.', tip: 'Nâng thêm left_hip_roll (+0.55) và giữ đầu gối trái thẳng hơn.' },
+    { t: 9.5, title: 'Vuốt tay trái lên gần mặt', ok: true, note: 'Tay trái gập sát mặt, tay phải ôm ngang bụng.', tip: 'Khớp khá sát.' },
+    { t: 10.0, title: 'Chuyển tay mở sang hai bên', ok: true, note: 'Bung hai tay mở rộng dần.', tip: 'Khớp tốt.' },
+    { t: 10.5, title: 'Bung tay Pop & chạm gót trái', ok: true, note: 'Hai tay mở kiểu shrug, chân trái bước nhẹ.', tip: 'Khớp tốt.' },
+    { t: 11.0, title: 'Hạ tay tạo dáng chữ A', ok: true, note: 'Nhún gối rộng, hai tay duỗi chéo xuống.', tip: 'Khớp tốt.' },
+    { t: 11.5, title: 'Bật lên chuẩn bị Frame mặt', ok: true, note: 'Đứng lên từ nhịp nhún chữ A.', tip: 'Khớp tốt.' },
+    { t: 12.0, title: 'Đưa cẳng tay phải ngang trán', ok: false, note: 'Cẳng tay phải vắt ngang trước trán, hông đánh sang phải.', tip: 'Kéo right_elbow âm thêm (~-0.85) để cẳng tay gập ngang đúng tầm trán.' },
+    { t: 12.5, title: 'Giữ Frame trán & lắc hông', ok: false, note: 'Giữ cẳng tay ngang trán, nghiêng eo rõ hơn.', tip: 'Tăng waist_roll nhẹ cho giống độ nghiêng người trong clip.' },
+    { t: 13.0, title: 'Chuyển đổi tay qua đầu', ok: true, note: 'Hạ tay phải xuống ngực, nhấc tay trái lên.', tip: 'Khớp mượt.' },
+    { t: 13.5, title: 'Tay trái cao qua đầu, phải ngang ngực', ok: true, note: 'Đổi bên đối xứng rõ ràng.', tip: 'Khớp tốt.' },
+    { t: 14.0, title: 'Vào thế chốt bài', ok: true, note: 'Thu tay phải, đẩy tay trái hướng camera.', tip: 'Khớp tốt.' },
+    { t: 14.5, title: 'Chỉ tay trái kết bài', ok: true, note: 'Nghiêng hông nhẹ, chỉ thẳng tay trái chốt màn.', tip: 'Khớp tốt với frame kết.' }
+  ];
+
+  const G1_CSV_JOINTS = [
+    'left_hip_pitch_joint', 'left_hip_roll_joint', 'left_hip_yaw_joint',
+    'left_knee_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+    'right_hip_pitch_joint', 'right_hip_roll_joint', 'right_hip_yaw_joint',
+    'right_knee_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+    'waist_yaw_joint', 'waist_roll_joint', 'waist_pitch_joint',
+    'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint',
+    'left_elbow_joint', 'left_wrist_roll_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
+    'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint',
+    'right_elbow_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
+  ];
+
+  // Build 30-frame thumbnail grid
+  const frameGrid = document.getElementById('frameGrid');
+  FRAMES_META.forEach((m, idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    const card = document.createElement('div');
+    card.className = 'frame-card';
+    card.dataset.idx = idx;
+    card.innerHTML = `
+      <img src="./study/frames/frame_${num}.jpg" loading="lazy" alt="t=${m.t.toFixed(1)}s" />
+      <div class="frame-meta">
+        <div class="frame-top">
+          <span class="frame-time">${m.t.toFixed(1)}s</span>
+          <span class="badge ${m.ok ? 'badge-ok' : 'badge-warn'}">${m.ok ? 'Khớp' : 'Cần chỉnh'}</span>
+        </div>
+        <div style="font-weight:600; color:var(--text);">${m.title}</div>
+        <div class="frame-desc">${m.note}</div>
+      </div>
+    `;
+    card.addEventListener('click', () => selectStep(idx));
+    frameGrid.appendChild(card);
+  });
+
+  // Three.js 3D Setup
+  const glWrap = document.getElementById('glWrap');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x080c13);
+
+  const camera = new THREE.PerspectiveCamera(40, glWrap.clientWidth / glWrap.clientHeight, 0.05, 40);
+  camera.position.set(1.95, 1.02, 0.35);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(glWrap.clientWidth, glWrap.clientHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  glWrap.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(0, 0.70, 0);
+  controls.update();
+
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.2));
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  key.position.set(4, 6, 4);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x93c5fd, 0.8);
+  fill.position.set(-4, 3, -3);
+  scene.add(fill);
+
+  const grid = new THREE.GridHelper(6, 18, 0x334155, 0x1e293b);
+  scene.add(grid);
+
+  // Load Unitree G1 URDF + shierr12_dance_15s.csv
+  let g1Robot = null;
+  let csvFrames = [];
+  let curStep = 0;
+  let autoTimer = null;
+
+  const _qRosToThree = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  const _qFrame = new THREE.Quaternion();
+  const _posFrame = new THREE.Vector3();
+
+  function applyCsvFrame(frameIdx) {
+    if (!g1Robot || csvFrames.length === 0) return;
+    const idx = Math.max(0, Math.min(csvFrames.length - 1, frameIdx));
+    const row = csvFrames[idx];
+    _posFrame.set(0, 0, row[2]).applyQuaternion(_qRosToThree);
+    g1Robot.position.copy(_posFrame);
+    _qFrame.set(row[3], row[4], row[5], row[6]).normalize();
+    g1Robot.quaternion.copy(_qRosToThree).multiply(_qFrame);
+
+    for (let k = 0; k < G1_CSV_JOINTS.length; k++) {
+      const jName = G1_CSV_JOINTS[k];
+      if (g1Robot.joints && g1Robot.joints[jName]) {
+        g1Robot.setJointValue(jName, row[7 + k]);
+      }
+    }
+    // FK Foot grounding
+    g1Robot.updateMatrixWorld(true);
+    const lFoot = g1Robot.links && g1Robot.links['left_ankle_roll_link'];
+    const rFoot = g1Robot.links && g1Robot.links['right_ankle_roll_link'];
+    if (lFoot && rFoot) {
+      const lY = new THREE.Vector3().setFromMatrixPosition(lFoot.matrixWorld).y;
+      const rY = new THREE.Vector3().setFromMatrixPosition(rFoot.matrixWorld).y;
+      g1Robot.position.y -= (Math.min(lY, rY) - 0.032);
+    }
+
+    document.getElementById('csvFrameBadge').textContent = `CSV #${idx} / ${csvFrames.length}`;
+    const deg = v => `${(v * 57.2958).toFixed(0)}°`;
+    document.getElementById('jointReadout').innerHTML = `
+      <div class="j-item"><span>Vai trái (Pitch/Roll)</span>${deg(row[22])} / ${deg(row[23])}</div>
+      <div class="j-item"><span>Vai phải (Pitch/Roll)</span>${deg(row[29])} / ${deg(row[30])}</div>
+      <div class="j-item"><span>Khuỷu Trái / Phải</span>${deg(row[25])} / ${deg(row[32])}</div>
+      <div class="j-item"><span>Eo (Yaw / Roll)</span>${deg(row[19])} / ${deg(row[20])}</div>
+      <div class="j-item"><span>Gối Trái / Phải</span>${deg(row[10])} / ${deg(row[16])}</div>
+      <div class="j-item"><span>Hông Roll T / P</span>${deg(row[8])} / ${deg(row[14])}</div>
+    `;
+  }
+
+  function selectStep(idx) {
+    curStep = (idx + FRAMES_META.length) % FRAMES_META.length;
+    const m = FRAMES_META[curStep];
+    const num = String(curStep + 1).padStart(2, '0');
+
+    document.getElementById('refImg').src = `./study/frames/frame_${num}.jpg`;
+    document.getElementById('refTimeBadge').textContent = `${m.t.toFixed(1)}s`;
+    document.getElementById('curTimeLabel').textContent = `t = ${m.t.toFixed(1)}s (Frame ${curStep + 1}/30)`;
+    document.getElementById('stepSlider').value = curStep;
+    document.getElementById('moveTitle').textContent = m.title;
+    document.getElementById('moveNote').textContent = m.note;
+    document.getElementById('fixTip').textContent = m.tip;
+
+    const mb = document.getElementById('matchBadge');
+    mb.textContent = m.ok ? 'Khớp tốt' : 'Cần chỉnh';
+    mb.className = `badge ${m.ok ? 'badge-ok' : 'badge-warn'}`;
+
+    document.querySelectorAll('.frame-card').forEach((c, i) => c.classList.toggle('active', i === curStep));
+    applyCsvFrame(Math.round(m.t * 60));
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => selectStep(curStep - 1));
+  document.getElementById('btnNext').addEventListener('click', () => selectStep(curStep + 1));
+  document.getElementById('stepSlider').addEventListener('input', e => selectStep(parseInt(e.target.value, 10)));
+  document.getElementById('btnAuto').addEventListener('click', (e) => {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      e.target.classList.remove('active');
+      e.target.textContent = '▶ Tự chạy từng 0.5s';
+    } else {
+      e.target.classList.add('active');
+      e.target.textContent = '⏸ Dừng tự chạy';
+      autoTimer = setInterval(() => selectStep(curStep + 1), 650);
+    }
+  });
+
+  // Boot: load CSV & G1 URDF
+  const manager = new THREE.LoadingManager();
+  const urdfLoader = new URDFLoader(manager);
+  const stlLoader = new STLLoader(manager);
+  urdfLoader.loadMeshCb = (path, mgr, material, onComplete) => {
+    stlLoader.load(path, geom => {
+      geom.computeVertexNormals();
+      const col = (material && material.color) ? material.color.clone() : new THREE.Color(0xcbd5e1);
+      onComplete(new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35 })));
+    }, undefined, err => onComplete(null, err));
+  };
+
+  fetch('./motions/shierr12_dance_15s.csv')
+    .then(r => r.text())
+    .then(txt => {
+      csvFrames = txt.trim().split(/\r?\n/).map(l => l.split(',').map(Number)).filter(r => r.length >= 36);
+      if (g1Robot) selectStep(curStep);
+    });
+
+  manager.onLoad = () => {
+    selectStep(0);
+  };
+  urdfLoader.load('./models/unitree_ros/robots/g1_description/g1_29dof_with_hand.urdf', robot => {
+    g1Robot = robot;
+    scene.add(robot);
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = glWrap.clientWidth / glWrap.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(glWrap.clientWidth, glWrap.clientHeight);
+  });
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+</script>
+</body>
+</html>
