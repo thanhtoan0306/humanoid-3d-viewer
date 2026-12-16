@@ -29,13 +29,13 @@ JOINTS = [
     'right_elbow_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
 ]
 
-# Straight A-frame ready stance matching frames 1-5 (0.0s - 2.0s)
+# Staggered A-frame ready stance matching frames 1-5 (0.0s - 2.0s): right foot slightly forward, knees straight
 WIDE = {
     'root_z': 0.78, 'root_yaw': 0.0, 'root_pitch': 0.0, 'root_roll': 0.0,
-    'left_hip_pitch_joint': -0.04, 'left_hip_roll_joint': 0.14, 'left_hip_yaw_joint': 0.04,
-    'left_knee_joint': 0.08, 'left_ankle_pitch_joint': -0.04, 'left_ankle_roll_joint': -0.14,
-    'right_hip_pitch_joint': -0.04, 'right_hip_roll_joint': -0.14, 'right_hip_yaw_joint': -0.04,
-    'right_knee_joint': 0.08, 'right_ankle_pitch_joint': -0.04, 'right_ankle_roll_joint': 0.14,
+    'left_hip_pitch_joint': 0.04, 'left_hip_roll_joint': 0.15, 'left_hip_yaw_joint': 0.08,
+    'left_knee_joint': 0.06, 'left_ankle_pitch_joint': -0.06, 'left_ankle_roll_joint': -0.15,
+    'right_hip_pitch_joint': -0.10, 'right_hip_roll_joint': -0.15, 'right_hip_yaw_joint': -0.08,
+    'right_knee_joint': 0.08, 'right_ankle_pitch_joint': -0.02, 'right_ankle_roll_joint': 0.15,
     'waist_yaw_joint': 0.0, 'waist_roll_joint': 0.0, 'waist_pitch_joint': 0.0,
     'left_shoulder_pitch_joint': 0.02, 'left_shoulder_roll_joint': 0.08, 'left_shoulder_yaw_joint': 0.0,
     'left_elbow_joint': 1.40, 'left_wrist_roll_joint': 0.0, 'left_wrist_pitch_joint': 0.0, 'left_wrist_yaw_joint': 0.0,
@@ -74,29 +74,42 @@ KEYFRAMES = [
         right_shoulder_pitch_joint=0.04, right_shoulder_roll_joint=-0.34, right_elbow_joint=1.32,
     )),
 
-    # 4.0s: BOTH arms extended straight diagonally down in wide A-spread (~45 deg)
+    # 4.0s: BOTH arms extended straight diagonally down + weight on RIGHT leg, LEFT knee tucks/kicks back slightly
     (4.00, pose(
+        root_roll=0.08,
+        left_hip_pitch_joint=0.14, left_hip_roll_joint=0.12, left_knee_joint=0.42, left_ankle_pitch_joint=-0.18,
+        right_hip_pitch_joint=-0.12, right_hip_roll_joint=-0.20, right_knee_joint=0.10, right_ankle_pitch_joint=-0.02,
+        waist_roll_joint=-0.08,
         left_shoulder_pitch_joint=0.02, left_shoulder_roll_joint=0.72, left_shoulder_yaw_joint=0.0, left_elbow_joint=1.42,
         right_shoulder_pitch_joint=0.02, right_shoulder_roll_joint=-0.72, right_shoulder_yaw_joint=0.0, right_elbow_joint=1.42,
     )),
 
-    # 4.5s: Left forearm horizontal across chin/face, right forearm across chest/belly
+    # 4.5s: Left forearm across chin, right across chest + hip sway RIGHT, left knee soft pop
     (4.50, pose(
-        waist_roll_joint=0.10, waist_yaw_joint=-0.08,
+        root_roll=0.06,
+        left_hip_pitch_joint=-0.16, left_hip_roll_joint=0.22, left_knee_joint=0.34, left_ankle_pitch_joint=-0.18,
+        right_hip_pitch_joint=-0.06, right_hip_roll_joint=-0.12, right_knee_joint=0.10, right_ankle_pitch_joint=-0.04,
+        waist_roll_joint=0.12, waist_yaw_joint=-0.10,
         left_shoulder_pitch_joint=-1.48, left_shoulder_roll_joint=0.65, left_shoulder_yaw_joint=-0.88, left_elbow_joint=-0.58,
         right_shoulder_pitch_joint=-0.72, right_shoulder_roll_joint=-0.25, right_shoulder_yaw_joint=0.78, right_elbow_joint=-0.42,
     )),
 
-    # 5.0s: BOTH arms extended straight out horizontally in crisp T-pose (90 deg)
+    # 5.0s: Crisp T-pose + wide center knee bounce
     (5.00, pose(
+        root_z=0.76, root_roll=0.0,
+        left_hip_pitch_joint=-0.14, left_hip_roll_joint=0.18, left_knee_joint=0.26, left_ankle_pitch_joint=-0.12,
+        right_hip_pitch_joint=-0.14, right_hip_roll_joint=-0.18, right_knee_joint=0.26, right_ankle_pitch_joint=-0.12,
         waist_roll_joint=0.0, waist_yaw_joint=0.0,
         left_shoulder_pitch_joint=-0.12, left_shoulder_roll_joint=1.46, left_shoulder_yaw_joint=0.0, left_elbow_joint=1.42,
         right_shoulder_pitch_joint=-0.12, right_shoulder_roll_joint=-1.46, right_shoulder_yaw_joint=0.0, right_elbow_joint=1.42,
     )),
 
-    # 5.5s: Right forearm horizontal across forehead/eyes, left arm bent low at waist
+    # 5.5s: Right forearm across forehead + weight shifts LEFT, right knee bends & heel pivots
     (5.50, pose(
-        waist_roll_joint=-0.10, waist_yaw_joint=0.10,
+        root_roll=-0.07,
+        left_hip_pitch_joint=-0.06, left_hip_roll_joint=0.12, left_knee_joint=0.10, left_ankle_pitch_joint=-0.04,
+        right_hip_pitch_joint=-0.22, right_hip_roll_joint=-0.22, right_knee_joint=0.38, right_ankle_pitch_joint=-0.16,
+        waist_roll_joint=-0.12, waist_yaw_joint=0.12,
         right_shoulder_pitch_joint=-1.68, right_shoulder_roll_joint=-0.62, right_shoulder_yaw_joint=0.92, right_elbow_joint=-0.65,
         left_shoulder_pitch_joint=-0.12, left_shoulder_roll_joint=0.35, left_shoulder_yaw_joint=0.0, left_elbow_joint=0.22,
     )),
