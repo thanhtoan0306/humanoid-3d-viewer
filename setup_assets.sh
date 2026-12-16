@@ -22,6 +22,8 @@ fi
 echo "==> Generating 7s Atom Boxing CSV & downloading real Unitree G1 mocap CSVs..."
 python3 generate_atom_boxing.py
 python3 generate_jankan_male.py
+curl -sL "https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/resolve/main/g1/walk1_subject1.csv" -o motions/raw_clips/walk1_subject1.csv
+python3 generate_fps_crouch_walk.py
 python3 generate_shierr12_dance.py
 mkdir -p motions/raw_clips
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_Move1/retarget/M_Move1.csv" -o motions/raw_clips/M_Move1.csv
@@ -45,6 +47,7 @@ curl -sL "https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/r
 curl -sL "https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/resolve/main/g1/jumps1_subject1.csv" -o motions/lafan1_jumps1.csv
 
 echo "==> Downloading .glb outfit assets..."
+curl -sL "https://raw.githubusercontent.com/OverweightUnicorn/StansLegalWeapons/main/Assets/Models/m4a1.glb" -o outfits/m4a1.glb
 curl -sL "https://raw.githubusercontent.com/criticberlin/3D_Clothes_Project/main/models/hoodie.glb" -o outfits/hoodie.glb
 curl -sL "https://raw.githubusercontent.com/criticberlin/3D_Clothes_Project/main/models/tshirt.glb" -o outfits/tshirt.glb
 curl -sL "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb" -o outfits/damaged_helmet.glb

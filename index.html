@@ -169,6 +169,7 @@
       <button id="btnLineup" class="btn">So sánh tất cả 6 mẫu</button>
       <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:210px;">
         <option value="">-- Chọn Mocap G1 --</option>
+        <option value="fps_crouch_walk">🔫 FPS Đi khom cầm súng</option>
         <option value="shierr12_dance">💃 TikTok @shierr12 (14.8s)</option>
         <option value="jankan_male">🕴️ TikTok Nam 15s (60 FPS)</option>
         <option value="atom_dance">🕺 Atom Dance 12s (60 FPS)</option>
@@ -185,6 +186,7 @@
       </select>
       <select id="outfitSelect" class="btn" style="border-color:#a78bfa; color:#ddd6fe; background:#191624; max-width:170px;">
         <option value="">-- Outfit G1 --</option>
+        <option value="fps_rifle">🔫 Súng M4A1 FPS</option>
         <option value="streetwear">🧥 Hoodie + Kính</option>
         <option value="casual">👕 T-Shirt + Kính</option>
         <option value="cyber">🪖 Cyber Helmet</option>
@@ -473,6 +475,12 @@
     ];
 
     const MOCAP_CLIPS = {
+      fps_crouch_walk: {
+        label: 'FPS Tactical Crouch-Walk & Aim (30 FPS)',
+        source: 'LAFAN1 walk1_subject1 + Tư thế đi khom cầm súng FPS',
+        url: './motions/fps_crouch_walk.csv',
+        fps: 30
+      },
       shierr12_dance: {
         label: 'TikTok @shierr12 Dance (14.8s · 60 FPS)',
         source: 'Học từ TikTok @shierr12: Point · Pump · Sweep · Kick-Tap · Frame',
@@ -595,9 +603,21 @@
     const gltfLoader = new GLTFLoader();
     const glbAssetCache = new Map();
     let currentOutfitId = '';
-    let attachedOutfitGroup = null;
+    let attachedOutfitNodes = [];
 
     const OUTFITS = {
+      fps_rifle: {
+        label: 'Súng trường M4A1 FPS',
+        parts: [
+          {
+            url: './outfits/m4a1.glb',
+            link: 'right_hand_palm_link',
+            targetSize: 0.68,
+            pos: [0.16, 0.02, 0.04],
+            rotEuler: [0, Math.PI / 2, Math.PI / 2]
+          }
+        ]
+      },
       streetwear: {
         label: 'Streetwear Hoodie + Kính mát',
         parts: [
@@ -679,10 +699,10 @@
     }
 
     function clearOutfit() {
-      if (attachedOutfitGroup && attachedOutfitGroup.parent) {
-        attachedOutfitGroup.parent.remove(attachedOutfitGroup);
-      }
-      attachedOutfitGroup = null;
+      attachedOutfitNodes.forEach(node => {
+        if (node && node.parent) node.parent.remove(node);
+      });
+      attachedOutfitNodes = [];
       currentOutfitId = '';
     }
 
@@ -693,7 +713,7 @@
         return;
       }
       const outfit = OUTFITS[outfitId];
-      showLoading(`Đang tải trang phục 3D (.glb): ${outfit.label}...`);
+      showLoading(`Đang tải trang bị 3D (.glb): ${outfit.label}...`);
       try {
         if (mode !== 'single' || selectedIndex !== 0) {
           await showSingle(0);
@@ -701,13 +721,9 @@
         const g1 = modelCache.get('unitree_g1');
         if (!g1) return;
 
-        const parentLink = (g1.robot.links && g1.robot.links['torso_link']) || g1.robot;
-        const containerGroup = new THREE.Group();
-        containerGroup.name = 'g1_outfit_group';
-
         for (const p of outfit.parts) {
+          const parentLink = (g1.robot.links && g1.robot.links[p.link]) || (g1.robot.links && g1.robot.links['torso_link']) || g1.robot;
           const rawScene = await loadGLBAsset(p.url);
-          // Normalize bounding box to targetSize and center
           rawScene.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(rawScene);
           const size = box.getSize(new THREE.Vector3());
@@ -734,11 +750,10 @@
           itemPivot.add(rawScene);
           itemPivot.rotation.set(p.rotEuler[0], p.rotEuler[1], p.rotEuler[2], 'XYZ');
           itemPivot.position.set(p.pos[0], p.pos[1], p.pos[2]);
-          containerGroup.add(itemPivot);
+          parentLink.add(itemPivot);
+          attachedOutfitNodes.push(itemPivot);
         }
 
-        parentLink.add(containerGroup);
-        attachedOutfitGroup = containerGroup;
         currentOutfitId = outfitId;
         document.getElementById('outfitSelect').value = outfitId;
       } catch (err) {
@@ -777,8 +792,8 @@
         }
       }
 
-      // Dynamic 3-finger hand coupling (clench fist on fights or high sky-fist pumps, open on wide dance moves)
-      const isFight = mocapState.clipId.includes('karate') || mocapState.clipId.includes('fight') || mocapState.clipId.includes('boxing');
+      // Dynamic 3-finger hand coupling (clench grip on fights/FPS rifle or high sky-fist pumps)
+      const isFight = mocapState.clipId.includes('karate') || mocapState.clipId.includes('fight') || mocapState.clipId.includes('boxing') || mocapState.clipId.includes('fps');
       const lShPitch = row[22], rShPitch = row[29];
       const lFist = isFight ? 1.25 : (lShPitch < -1.30 ? 1.15 : 0.22);
       const rFist = isFight ? 1.25 : (rShPitch < -1.30 ? 1.15 : 0.22);
@@ -1288,9 +1303,14 @@
       renderer.render(scene, camera);
     }
 
-    // Boot with bare Unitree G1 + TikTok @shierr12 dance (14.8s @ 60 FPS)
+    // Boot with Unitree G1 + FPS M4A1 Rifle + Tactical Crouch-Walk
     showSingle(0).then(async () => {
-      await startMocapClip('shierr12_dance');
+      await applyOutfit('fps_rifle');
+      await startMocapClip('fps_crouch_walk');
+      // 3/4 tactical side-front view to clearly see crouch + M4A1 aiming profile
+      controls.target.set(0, 0.62, 0);
+      camera.position.set(1.55, 0.92, 1.45);
+      controls.update();
     });
     animate(performance.now());
   </script>
