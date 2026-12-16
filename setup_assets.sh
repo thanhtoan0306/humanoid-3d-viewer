@@ -20,6 +20,7 @@ if [ ! -d models/fourier_grx ]; then
 fi
 
 echo "==> Downloading real Unitree G1 mocap CSVs..."
+curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_Move7/retarget/M_Move7.csv" | head -n 420 > motions/atom_boxing_7s.csv
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/B_SpinKarate/retarget/B_SpinKarate.csv" -o motions/karate_spin.csv
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/B_AttackKarate/retarget/B_AttackKarate.csv" -o motions/karate_attack.csv
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/B_CrazyChopsKarate/retarget/B_CrazyChopsKarate.csv" -o motions/karate_chops.csv

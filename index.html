@@ -168,6 +168,7 @@
       <button id="btnLineup" class="btn">So sánh tất cả 6 mẫu</button>
       <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:250px;">
         <option value="">-- Chọn Mocap thật (Unitree G1) --</option>
+        <option value="atom_boxing_7s">🥊 Atom Boxing 7s (Rapid Punch · 60 FPS)</option>
         <option value="karate_spin">🥋 Karate Spin (exptech/g1-moves)</option>
         <option value="karate_attack">🥋 Karate Attack Combo (exptech/g1-moves)</option>
         <option value="karate_chops">🥋 Karate Crazy Chops (exptech/g1-moves)</option>
@@ -466,6 +467,12 @@
     ];
 
     const MOCAP_CLIPS = {
+      atom_boxing_7s: {
+        label: 'Atom Boxing 7s (Rapid Punch · 60 FPS)',
+        source: 'Hugging Face · exptech/g1-moves (M_Move7 · 7.0s)',
+        url: './motions/atom_boxing_7s.csv',
+        fps: 60
+      },
       karate_spin: {
         label: 'Karate Spin (Mocap thật · 60 FPS)',
         source: 'Hugging Face · exptech/g1-moves',
@@ -734,8 +741,8 @@
         }
       }
 
-      // Close fists slightly during Karate/Fight clips for realistic look
-      const isFight = mocapState.clipId.includes('karate') || mocapState.clipId.includes('fight');
+      // Close fists slightly during Karate/Fight/Boxing clips for realistic look
+      const isFight = mocapState.clipId.includes('karate') || mocapState.clipId.includes('fight') || mocapState.clipId.includes('boxing');
       const fistVal = isFight ? 1.25 : 0.15;
       if (entry.robot.joints && entry.robot.joints['left_hand_index_0_joint']) {
         entry.robot.setJointValue('left_hand_index_0_joint', -fistVal);
@@ -1226,9 +1233,9 @@
       renderer.render(scene, camera);
     }
 
-    // Boot with bare Unitree G1 + Real Karate Spin Mocap
+    // Boot with bare Unitree G1 + 7s Atom Boxing Mocap
     showSingle(0).then(async () => {
-      await startMocapClip('karate_spin');
+      await startMocapClip('atom_boxing_7s');
     });
     animate(performance.now());
   </script>
