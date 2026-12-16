@@ -169,6 +169,7 @@
       <button id="btnLineup" class="btn">So sánh tất cả 6 mẫu</button>
       <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:210px;">
         <option value="">-- Chọn Mocap G1 --</option>
+        <option value="shierr12_dance">💃 TikTok @shierr12 (14.8s)</option>
         <option value="jankan_male">🕴️ TikTok Nam 15s (60 FPS)</option>
         <option value="atom_dance">🕺 Atom Dance 12s (60 FPS)</option>
         <option value="dance_shuffle">🕺 Shuffle Dance (60 FPS)</option>
@@ -472,6 +473,12 @@
     ];
 
     const MOCAP_CLIPS = {
+      shierr12_dance: {
+        label: 'TikTok @shierr12 Dance (14.8s · 60 FPS)',
+        source: 'Học từ TikTok @shierr12: Point · Pump · Sweep · Kick-Tap · Frame',
+        url: './motions/shierr12_dance_15s.csv',
+        fps: 60
+      },
       jankan_male: {
         label: 'TikTok @jankan2812 — Nhân vật nam (15s · 60 FPS)',
         source: 'Lọc 6 động tác nhân vật nam: Ngả lưng · Đưa ô · Giơ trời · Lướt lan can · Squat · Mời chào',
@@ -1281,9 +1288,9 @@
       renderer.render(scene, camera);
     }
 
-    // Boot with bare Unitree G1 + TikTok male character simulation (15s @ 60 FPS)
+    // Boot with bare Unitree G1 + TikTok @shierr12 dance (14.8s @ 60 FPS)
     showSingle(0).then(async () => {
-      await startMocapClip('jankan_male');
+      await startMocapClip('shierr12_dance');
     });
     animate(performance.now());
   </script>

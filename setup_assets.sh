@@ -22,6 +22,7 @@ fi
 echo "==> Generating 7s Atom Boxing CSV & downloading real Unitree G1 mocap CSVs..."
 python3 generate_atom_boxing.py
 python3 generate_jankan_male.py
+python3 generate_shierr12_dance.py
 mkdir -p motions/raw_clips
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_Move1/retarget/M_Move1.csv" -o motions/raw_clips/M_Move1.csv
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_ShortMove12/retarget/M_ShortMove12.csv" -o motions/raw_clips/M_ShortMove12.csv
