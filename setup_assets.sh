@@ -21,6 +21,13 @@ fi
 
 echo "==> Generating 7s Atom Boxing CSV & downloading real Unitree G1 mocap CSVs..."
 python3 generate_atom_boxing.py
+mkdir -p motions/raw_clips
+curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_Move1/retarget/M_Move1.csv" -o motions/raw_clips/M_Move1.csv
+curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_ShortMove12/retarget/M_ShortMove12.csv" -o motions/raw_clips/M_ShortMove12.csv
+curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_Move9/retarget/M_Move9.csv" -o motions/raw_clips/M_Move9.csv
+curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_Move7/retarget/M_Move7.csv" -o motions/raw_clips/M_Move7.csv
+curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/M_ShortMove16/retarget/M_ShortMove16.csv" -o motions/raw_clips/M_ShortMove16.csv
+python3 stitch_atom_mocap.py
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/B_SpinKarate/retarget/B_SpinKarate.csv" -o motions/karate_spin.csv
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/B_AttackKarate/retarget/B_AttackKarate.csv" -o motions/karate_attack.csv
 curl -sL "https://huggingface.co/datasets/exptech/g1-moves/resolve/main/karate/B_CrazyChopsKarate/retarget/B_CrazyChopsKarate.csv" -o motions/karate_chops.csv
