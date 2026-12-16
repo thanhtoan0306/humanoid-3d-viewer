@@ -1,0 +1,6 @@
+node_modules/
+models/
+motions/
+outfits/
+.DS_Store
+*.log

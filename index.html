@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Official Humanoid Robots 3D Viewer (Real CAD/URDF)</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./node_modules/three/build/three.module.js",
+      "three/": "./node_modules/three/",
+      "three/addons/": "./node_modules/three/examples/jsm/",
+      "urdf-loader": "./node_modules/urdf-loader/src/URDFLoader.js"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #1a2234;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    body { display: flex; flex-direction: column; }
+
+    /* Top Header */
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge-3d {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff; font-weight: 700; font-size: 11px; padding: 5px 8px; border-radius: 7px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 600; }
+    .brand p { font-size: 11px; color: var(--muted); }
+
+    .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    /* Robot Selector Bar */
+    .strip {
+      display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+      background: #0e1420; border-bottom: 1px solid var(--border);
+      overflow-x: auto; scrollbar-width: none; z-index: 9;
+    }
+    .strip::-webkit-scrollbar { display: none; }
+    .robot-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); font-size: 12px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .robot-chip:hover { border-color: var(--accent); }
+    .robot-chip.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #fff; }
+    .chip-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .chip-tag {
+      font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Main Workspace */
+    main { flex: 1; display: flex; min-height: 0; position: relative; }
+    #viewport { flex: 1; position: relative; min-width: 0; overflow: hidden; }
+    #viewport canvas { display: block; width: 100%; height: 100%; }
+
+    /* Loading Overlay */
+    #loadingOverlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      background: rgba(11, 15, 23, 0.72); backdrop-filter: blur(4px);
+      z-index: 20; transition: opacity 0.2s; pointer-events: none; opacity: 0;
+    }
+    #loadingOverlay.show { opacity: 1; pointer-events: auto; }
+    .spinner {
+      width: 34px; height: 34px; border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* HUD */
+    .hud-top-left {
+      position: absolute; top: 12px; left: 12px; z-index: 5; pointer-events: none;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(17, 24, 39, 0.86); border: 1px solid var(--border);
+      backdrop-filter: blur(6px); padding: 6px 11px; border-radius: 8px; font-size: 12px;
+    }
+    .hud-bottom {
+      position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .hud-hint {
+      background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 7px; font-size: 11px; color: var(--muted);
+    }
+
+    /* Right Inspector */
+    aside {
+      width: 310px; background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; z-index: 8;
+    }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      flex: 1; padding: 10px 8px; background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+    .panel-body { flex: 1; overflow-y: auto; padding: 12px; font-size: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .panel-body.hidden { display: none; }
+
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric-label { font-size: 11px; color: var(--muted); }
+    .metric-val { font-size: 13px; font-weight: 600; margin-top: 2px; font-family: ui-monospace, monospace; }
+    .mono-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      background: #0b0f17; border: 1px solid var(--border); border-radius: 6px;
+      padding: 7px; word-break: break-all; color: #7dd3fc; margin-top: 6px;
+    }
+
+    .joint-row { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; border-bottom: 1px solid rgba(38, 50, 72, 0.5); }
+    .joint-head { display: flex; justify-content: space-between; font-size: 11px; }
+    .joint-name { color: var(--text); font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+    .joint-val { color: var(--accent); font-family: ui-monospace, monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    @media (max-width: 820px) {
+      main { flex-direction: column; }
+      aside { width: 100%; height: 38vh; border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="badge-3d">REAL CAD / URDF</div>
+      <div>
+        <h1>Official Humanoid Robots 3D Viewer</h1>
+        <p>Mô hình 3D thật tải trực tiếp từ GitHub chính hãng (Unitree · AgiBot · Fourier)</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="btnSingle" class="btn active">Chi tiết 1 mẫu</button>
+      <button id="btnLineup" class="btn">So sánh tất cả 6 mẫu</button>
+      <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:250px;">
+        <option value="">-- Chọn Mocap thật (Unitree G1) --</option>
+        <option value="karate_spin">🥋 Karate Spin (exptech/g1-moves)</option>
+        <option value="karate_attack">🥋 Karate Attack Combo (exptech/g1-moves)</option>
+        <option value="karate_chops">🥋 Karate Crazy Chops (exptech/g1-moves)</option>
+        <option value="lafan1_fight1">🥊 LAFAN1 Fight 1 (Ubisoft Mocap)</option>
+        <option value="lafan1_fight_sports">🥊 LAFAN1 Fight & Sports (Ubisoft)</option>
+        <option value="lafan1_dance1">💃 LAFAN1 Dance 1 (Ubisoft Mocap)</option>
+        <option value="lafan1_jumps1">🤸 LAFAN1 Jumps / Parkour (Ubisoft)</option>
+      </select>
+      <select id="outfitSelect" class="btn" style="border-color:#a78bfa; color:#ddd6fe; background:#191624; max-width:220px;">
+        <option value="">-- Outfit G1 (Mặc định) --</option>
+        <option value="streetwear">🧥 Outfit 1: Hoodie + Kính mát</option>
+        <option value="casual">👕 Outfit 2: T-Shirt + Kính mát</option>
+        <option value="cyber">🪖 Outfit 3: Cyber Helmet + Hoodie</option>
+      </select>
+      <button id="btnAutoRotate" class="btn">Xoay 360°</button>
+      <button id="btnWireframe" class="btn">Khung dây</button>
+      <button id="btnResetCam" class="btn">Đặt lại góc</button>
+    </div>
+  </header>
+
+  <nav id="robotStrip" class="strip"></nav>
+
+  <main>
+    <section id="viewport">
+      <div id="loadingOverlay" class="show">
+        <div class="spinner"></div>
+        <div id="loadingText" style="font-size:13px; color:#e2e8f0;">Đang tải mô hình 3D chính hãng...</div>
+      </div>
+
+      <div class="hud-top-left">
+        <div class="hud-pill">
+          <span id="hudDot" class="chip-dot" style="background:#38bdf8;"></span>
+          <strong id="hudName">Unitree G1</strong>
+          <span id="hudSub" style="color:var(--muted); font-family:ui-monospace,monospace;">Đang tải...</span>
+        </div>
+        <div id="hudMovePill" class="hud-pill" style="display:none; border-color:rgba(245,158,11,0.55); background:rgba(120,53,15,0.45);">
+          <span>🥋</span>
+          <strong id="hudMoveText" style="color:#fde68a;">Chào quyền</strong>
+        </div>
+      </div>
+
+      <div class="hud-bottom" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div id="mocapBar" style="display:none; pointer-events:auto; background:rgba(17,24,39,0.92); border:1px solid rgba(245,158,11,0.45); backdrop-filter:blur(8px); padding:8px 12px; border-radius:10px; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button id="btnMocapPlay" class="btn active" style="padding:4px 10px; font-size:11px;">⏸ Tạm dừng</button>
+          <input id="mocapScrub" type="range" min="0" max="100" value="0" style="flex:1; min-width:140px;" />
+          <span id="mocapFrameInfo" style="font-family:ui-monospace,monospace; font-size:11px; color:#fde68a; white-space:nowrap;">0 / 0</span>
+          <select id="mocapSpeed" class="btn" style="padding:3px 6px; font-size:11px;">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+          <button id="btnLockXZ" class="btn active" style="padding:4px 8px; font-size:11px;" title="Giữ robot ở tâm sàn">Giữ tâm sàn</button>
+          <button id="btnMocapStop" class="btn" style="padding:4px 8px; font-size:11px;">✕ Dừng</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="hud-hint">Kéo trái: Xoay 360° · Cuộn: Zoom · Kéo phải: Dịch chuyển</div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="tabs">
+        <button id="tabSpecs" class="tab-btn active">Thông tin CAD</button>
+        <button id="tabJoints" class="tab-btn">Khớp thật (<span id="jointCount">0</span>)</button>
+      </div>
+
+      <div id="panelSpecs" class="panel-body">
+        <div>
+          <h2 id="specName" style="font-size:15px; font-weight:700;">Unitree G1</h2>
+          <p id="specMaker" style="color:var(--muted); margin-top:2px;">Unitree Robotics · Trung Quốc</p>
+        </div>
+        <p id="specDesc" style="color:#cbd5e1; line-height:1.5;"></p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="metric-label">Chiều cao thực</div>
+            <div id="specHeight" class="metric-val">1.32 m</div>
+          </div>
+          <div class="card">
+            <div class="metric-label">Số khớp tải được</div>
+            <div id="specJoints" class="metric-val">-</div>
+          </div>
+          <div class="card">
+            <div class="metric-label">Định dạng Mesh</div>
+            <div id="specFormat" class="metric-val">STL</div>
+          </div>
+          <div class="card">
+            <div class="metric-label">Trạng thái nguồn</div>
+            <div class="metric-val" style="color:#34d399;">Official Open</div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-weight:600;">Nguồn GitHub chính hãng</div>
+          <div id="specRepo" class="mono-box"></div>
+        </div>
+      </div>
+
+      <div id="panelJoints" class="panel-body hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="color:var(--muted);">Điều khiển trực tiếp khớp URDF thật</span>
+          <button id="btnResetJoints" class="btn" style="padding:4px 8px; font-size:11px;">Đặt lại 0°</button>
+        </div>
+        <div id="jointsList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import URDFLoader from 'urdf-loader';
+
+    // =========================================================================
+    // 1. REAL DOWNLOADED OFFICIAL MODELS CATALOG
+    // =========================================================================
+    const MODELS = [
+      {
+        id: 'unitree_g1',
+        name: 'Unitree G1 (29 DoF + Hand)',
+        shortName: 'Unitree G1',
+        maker: 'Unitree Robotics · Trung Quốc',
+        height: '1.32 m',
+        format: 'URDF + STL',
+        color: '#22d3ee',
+        defaultTint: 0xcbd5e1,
+        urdf: './models/unitree_ros/robots/g1_description/g1_29dof_with_hand.urdf',
+        packages: {},
+        repo: 'github.com/unitreerobotics/unitree_ros → robots/g1_description',
+        desc: 'Mô hình CAD/URDF chính thức từ Unitree Robotics với đầy đủ 29 bậc tự do thân người và bàn tay 3 ngón.'
+      },
+      {
+        id: 'unitree_h1_2',
+        name: 'Unitree H1-2',
+        shortName: 'Unitree H1-2',
+        maker: 'Unitree Robotics · Trung Quốc',
+        height: '1.78 m',
+        format: 'URDF + STL',
+        color: '#38bdf8',
+        defaultTint: 0x94a3b8,
+        urdf: './models/unitree_ros/robots/h1_2_description/h1_2.urdf',
+        packages: {},
+        repo: 'github.com/unitreerobotics/unitree_ros → robots/h1_2_description',
+        desc: 'Phiên bản nâng cấp toàn thân cỡ người thật của Unitree H1, tăng cường mô-men xoắn và tích hợp bàn tay linh hoạt.'
+      },
+      {
+        id: 'unitree_h1',
+        name: 'Unitree H1',
+        shortName: 'Unitree H1',
+        maker: 'Unitree Robotics · Trung Quốc',
+        height: '1.80 m',
+        format: 'URDF + STL',
+        color: '#60a5fa',
+        defaultTint: 0x64748b,
+        urdf: './models/unitree_ros/robots/h1_description/urdf/h1.urdf',
+        packages: { h1_description: './models/unitree_ros/robots/h1_description' },
+        repo: 'github.com/unitreerobotics/unitree_ros → robots/h1_description',
+        desc: 'Mẫu robot hình người cỡ lớn đầu tiên của Unitree nổi tiếng với tốc độ chạy kỷ lục.'
+      },
+      {
+        id: 'agibot_x2',
+        name: 'AgiBot Lingxi X2 Ultra',
+        shortName: 'AgiBot X2',
+        maker: 'AgiBot (Zhiyuan) · Trung Quốc',
+        height: '1.31 m',
+        format: 'URDF + STL',
+        color: '#34d399',
+        defaultTint: 0xdbeafe,
+        urdf: './models/agibot_x2/X2_URDF-v1.4.0/X2-Ultra.urdf',
+        packages: {},
+        repo: 'github.com/AgibotTech/agibot_x2_urdf → X2_URDF-v1.4.0',
+        desc: 'Mô hình URDF v1.4.0 chính thức từ AgiBot (Zhiyuan Robotics), dòng robot tương tác đa năng Lingxi X2 Ultra.'
+      },
+      {
+        id: 'fourier_gr2',
+        name: 'Fourier GR-2',
+        shortName: 'Fourier GR-2',
+        maker: 'Fourier Intelligence · Trung Quốc',
+        height: '1.75 m',
+        format: 'URDF + OBJ',
+        color: '#a78bfa',
+        defaultTint: 0x94a3b8,
+        urdf: './models/fourier_grx/GRX/GR2/gr2v3_8_7/basic_urdf/gr2v3_8_7.urdf',
+        packages: {},
+        repo: 'github.com/FFTAI/Wiki-GRx-Models → GRX/GR2/gr2v3_8_7',
+        desc: 'Robot hình người thế hệ 2 của Fourier Intelligence, tỷ lệ thân người tự nhiên với hệ khớp hiệu suất cao.'
+      },
+      {
+        id: 'fourier_gr3',
+        name: 'Fourier GR-3',
+        shortName: 'Fourier GR-3',
+        maker: 'Fourier Intelligence · Trung Quốc',
+        height: '1.65 m',
+        format: 'URDF + STL',
+        color: '#f472b6',
+        defaultTint: 0xe2e8f0,
+        urdf: './models/fourier_grx/GRX/GR3/gr3v2_1_1/basic_urdf/gr3v2_1_1.urdf',
+        packages: {},
+        repo: 'github.com/FFTAI/Wiki-GRx-Models → GRX/GR3/gr3v2_1_1',
+        desc: 'Thế hệ GR-3 mới nhất của Fourier với thiết kế thân thiện, tối ưu cho tương tác dịch vụ và nghiên cứu AI.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. THREE.JS SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f17);
+    scene.fog = new THREE.Fog(0x0b0f17, 10, 26);
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.05, 60);
+    camera.position.set(1.8, 1.45, 2.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0.85, 0);
+
+    // Studio 3-Point Lighting
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    keyLight.position.set(4, 7, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 22;
+    const d = 6;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.9);
+    fillLight.position.set(-5, 3, -3);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.7);
+    rimLight.position.set(0, 3, -6);
+    scene.add(rimLight);
+
+    // Floor & Grid
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 30),
+      new THREE.MeshStandardMaterial({ color: 0x0f1522, roughness: 0.85, metalness: 0.1 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(20, 40, 0x334155, 0x1e293b);
+    grid.position.y = 0.002;
+    scene.add(grid);
+
+    const robotRootGroup = new THREE.Group();
+    scene.add(robotRootGroup);
+
+    // =========================================================================
+    // 3. URDF LOADER WITH STL / OBJ / DAE SUPPORT + CACHE
+    // =========================================================================
+    const modelCache = new Map();
+    let mode = 'single'; // 'single' | 'lineup'
+    let selectedIndex = 0;
+    let wireframeMode = false;
+    let autoRotate = false;
+    let activeRobots = [];
+
+    // =========================================================================
+    // REAL MOTION CAPTURE CSV PLAYER (Hugging Face: exptech/g1-moves & LAFAN1)
+    // =========================================================================
+    const G1_CSV_JOINTS = [
+      'left_hip_pitch_joint', 'left_hip_roll_joint', 'left_hip_yaw_joint',
+      'left_knee_joint', 'left_ankle_pitch_joint', 'left_ankle_roll_joint',
+      'right_hip_pitch_joint', 'right_hip_roll_joint', 'right_hip_yaw_joint',
+      'right_knee_joint', 'right_ankle_pitch_joint', 'right_ankle_roll_joint',
+      'waist_yaw_joint', 'waist_roll_joint', 'waist_pitch_joint',
+      'left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint',
+      'left_elbow_joint', 'left_wrist_roll_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint',
+      'right_shoulder_pitch_joint', 'right_shoulder_roll_joint', 'right_shoulder_yaw_joint',
+      'right_elbow_joint', 'right_wrist_roll_joint', 'right_wrist_pitch_joint', 'right_wrist_yaw_joint'
+    ];
+
+    const MOCAP_CLIPS = {
+      karate_spin: {
+        label: 'Karate Spin (Mocap thật · 60 FPS)',
+        source: 'Hugging Face · exptech/g1-moves',
+        url: './motions/karate_spin.csv',
+        fps: 60
+      },
+      karate_attack: {
+        label: 'Karate Attack Combo (Mocap thật · 60 FPS)',
+        source: 'Hugging Face · exptech/g1-moves',
+        url: './motions/karate_attack.csv',
+        fps: 60
+      },
+      karate_chops: {
+        label: 'Karate Crazy Chops (Mocap thật · 60 FPS)',
+        source: 'Hugging Face · exptech/g1-moves',
+        url: './motions/karate_chops.csv',
+        fps: 60
+      },
+      lafan1_fight1: {
+        label: 'LAFAN1 Fight 1 (Ubisoft · 30 FPS)',
+        source: 'Hugging Face · lvhaidong/LAFAN1_Retargeting_Dataset',
+        url: './motions/lafan1_fight1.csv',
+        fps: 30
+      },
+      lafan1_fight_sports: {
+        label: 'LAFAN1 Fight & Sports (Ubisoft · 30 FPS)',
+        source: 'Hugging Face · lvhaidong/LAFAN1_Retargeting_Dataset',
+        url: './motions/lafan1_fight_sports.csv',
+        fps: 30
+      },
+      lafan1_dance1: {
+        label: 'LAFAN1 Dance 1 (Ubisoft · 30 FPS)',
+        source: 'Hugging Face · lvhaidong/LAFAN1_Retargeting_Dataset',
+        url: './motions/lafan1_dance1.csv',
+        fps: 30
+      },
+      lafan1_jumps1: {
+        label: 'LAFAN1 Jumps / Parkour (Ubisoft · 30 FPS)',
+        source: 'Hugging Face · lvhaidong/LAFAN1_Retargeting_Dataset',
+        url: './motions/lafan1_jumps1.csv',
+        fps: 30
+      }
+    };
+
+    const mocapCache = new Map();
+    const mocapState = {
+      active: false,
+      playing: true,
+      clipId: '',
+      frames: null,
+      fps: 30,
+      frameFloat: 0,
+      speed: 1.0,
+      lockXZ: true
+    };
+
+    async function loadMocapCSV(clipId) {
+      if (mocapCache.has(clipId)) return mocapCache.get(clipId);
+      const clip = MOCAP_CLIPS[clipId];
+      const resp = await fetch(clip.url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const text = await resp.text();
+      const lines = text.trim().split(/\r?\n/);
+      const frames = [];
+      for (let i = 0; i < lines.length; i++) {
+        const parts = lines[i].split(',');
+        if (parts.length < 36) continue;
+        const row = new Float32Array(36);
+        let ok = true;
+        for (let k = 0; k < 36; k++) {
+          const v = parseFloat(parts[k]);
+          if (isNaN(v)) { ok = false; break; }
+          row[k] = v;
+        }
+        if (ok) frames.push(row);
+      }
+      mocapCache.set(clipId, frames);
+      return frames;
+    }
+
+    // =========================================================================
+    // REAL DOWNLOADED .GLB OUTFITS FOR UNITREE G1 (GitHub GLB Assets)
+    // =========================================================================
+    const gltfLoader = new GLTFLoader();
+    const glbAssetCache = new Map();
+    let currentOutfitId = '';
+    let attachedOutfitGroup = null;
+
+    const OUTFITS = {
+      streetwear: {
+        label: 'Streetwear Hoodie + Kính mát',
+        parts: [
+          {
+            url: './outfits/hoodie.glb',
+            link: 'torso_link',
+            targetSize: 0.57,
+            scaleMul: [1.14, 1.04, 1.32],
+            pos: [0.025, 0.00, 0.155],
+            rotEuler: [Math.PI / 2, Math.PI / 2, 0]
+          },
+          {
+            url: './outfits/sunglasses.glb',
+            link: 'torso_link',
+            targetSize: 0.155,
+            pos: [0.072, 0.00, 0.392],
+            rotEuler: [Math.PI / 2, Math.PI / 2, 0]
+          }
+        ]
+      },
+      casual: {
+        label: 'Casual T-Shirt + Kính mát',
+        parts: [
+          {
+            url: './outfits/tshirt.glb',
+            link: 'torso_link',
+            targetSize: 0.44,
+            scaleMul: [1.06, 1.04, 1.12],
+            pos: [0.006, 0.00, 0.14],
+            rotEuler: [Math.PI / 2, Math.PI / 2, 0]
+          },
+          {
+            url: './outfits/sunglasses.glb',
+            link: 'torso_link',
+            targetSize: 0.155,
+            pos: [0.072, 0.00, 0.392],
+            rotEuler: [Math.PI / 2, Math.PI / 2, 0]
+          }
+        ]
+      },
+      cyber: {
+        label: 'Cyber Warrior (Khronos Helmet + Tactical Hoodie)',
+        parts: [
+          {
+            url: './outfits/damaged_helmet.glb',
+            link: 'torso_link',
+            targetSize: 0.24,
+            pos: [0.015, 0.00, 0.415],
+            rotEuler: [Math.PI / 2, Math.PI / 2, 0]
+          },
+          {
+            url: './outfits/hoodie.glb',
+            link: 'torso_link',
+            targetSize: 0.57,
+            scaleMul: [1.14, 1.04, 1.32],
+            pos: [0.025, 0.00, 0.155],
+            rotEuler: [Math.PI / 2, Math.PI / 2, 0],
+            tint: 0x263248
+          }
+        ]
+      }
+    };
+
+    function loadGLBAsset(url) {
+      if (glbAssetCache.has(url)) {
+        return Promise.resolve(glbAssetCache.get(url).clone(true));
+      }
+      return new Promise((resolve, reject) => {
+        gltfLoader.load(
+          url,
+          gltf => {
+            glbAssetCache.set(url, gltf.scene);
+            resolve(gltf.scene.clone(true));
+          },
+          undefined,
+          err => reject(err)
+        );
+      });
+    }
+
+    function clearOutfit() {
+      if (attachedOutfitGroup && attachedOutfitGroup.parent) {
+        attachedOutfitGroup.parent.remove(attachedOutfitGroup);
+      }
+      attachedOutfitGroup = null;
+      currentOutfitId = '';
+    }
+
+    async function applyOutfit(outfitId) {
+      clearOutfit();
+      if (!outfitId || !OUTFITS[outfitId]) {
+        document.getElementById('outfitSelect').value = '';
+        return;
+      }
+      const outfit = OUTFITS[outfitId];
+      showLoading(`Đang tải trang phục 3D (.glb): ${outfit.label}...`);
+      try {
+        if (mode !== 'single' || selectedIndex !== 0) {
+          await showSingle(0);
+        }
+        const g1 = modelCache.get('unitree_g1');
+        if (!g1) return;
+
+        const parentLink = (g1.robot.links && g1.robot.links['torso_link']) || g1.robot;
+        const containerGroup = new THREE.Group();
+        containerGroup.name = 'g1_outfit_group';
+
+        for (const p of outfit.parts) {
+          const rawScene = await loadGLBAsset(p.url);
+          // Normalize bounding box to targetSize and center
+          rawScene.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(rawScene);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const sc = p.targetSize / maxDim;
+          const center = box.getCenter(new THREE.Vector3());
+
+          const itemPivot = new THREE.Group();
+          const mul = p.scaleMul || [1, 1, 1];
+          rawScene.scale.set(sc * mul[0], sc * mul[1], sc * mul[2]);
+          rawScene.position.set(-center.x * sc * mul[0], -center.y * sc * mul[1], -center.z * sc * mul[2]);
+
+          rawScene.traverse(c => {
+            if (c.isMesh) {
+              c.castShadow = true;
+              c.receiveShadow = true;
+              if (p.tint && c.material) {
+                c.material = c.material.clone();
+                if (c.material.color) c.material.color.setHex(p.tint);
+              }
+            }
+          });
+
+          itemPivot.add(rawScene);
+          itemPivot.rotation.set(p.rotEuler[0], p.rotEuler[1], p.rotEuler[2], 'XYZ');
+          itemPivot.position.set(p.pos[0], p.pos[1], p.pos[2]);
+          containerGroup.add(itemPivot);
+        }
+
+        parentLink.add(containerGroup);
+        attachedOutfitGroup = containerGroup;
+        currentOutfitId = outfitId;
+        document.getElementById('outfitSelect').value = outfitId;
+      } catch (err) {
+        console.error('Outfit load error:', err);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    const _qRosToThree = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    const _qFrame = new THREE.Quaternion();
+    const _posFrame = new THREE.Vector3();
+
+    function applyMocapFrame(entry, frames, frameIdx) {
+      if (!frames || frames.length === 0) return;
+      const idx = Math.max(0, Math.min(frames.length - 1, Math.floor(frameIdx)));
+      const row = frames[idx];
+      const f0 = frames[0];
+
+      // Root position (ROS Z-up) -> Three.js Y-up
+      const rx = mocapState.lockXZ ? 0 : (row[0] - f0[0]);
+      const ry = mocapState.lockXZ ? 0 : (row[1] - f0[1]);
+      const rz = row[2];
+      _posFrame.set(rx, ry, rz).applyQuaternion(_qRosToThree);
+      entry.robot.position.copy(_posFrame);
+
+      // Root quaternion (XYZW in ROS Z-up) -> Three.js Y-up
+      _qFrame.set(row[3], row[4], row[5], row[6]).normalize();
+      entry.robot.quaternion.copy(_qRosToThree).multiply(_qFrame);
+
+      // Apply all 29 real Unitree G1 joints
+      for (let k = 0; k < G1_CSV_JOINTS.length; k++) {
+        const jName = G1_CSV_JOINTS[k];
+        if (entry.robot.joints && entry.robot.joints[jName]) {
+          entry.robot.setJointValue(jName, row[7 + k]);
+        }
+      }
+
+      // Close fists slightly during Karate/Fight clips for realistic look
+      const isFight = mocapState.clipId.includes('karate') || mocapState.clipId.includes('fight');
+      const fistVal = isFight ? 1.25 : 0.15;
+      if (entry.robot.joints && entry.robot.joints['left_hand_index_0_joint']) {
+        entry.robot.setJointValue('left_hand_index_0_joint', -fistVal);
+        entry.robot.setJointValue('left_hand_index_1_joint', -fistVal);
+        entry.robot.setJointValue('left_hand_middle_0_joint', -fistVal);
+        entry.robot.setJointValue('left_hand_middle_1_joint', -fistVal);
+        entry.robot.setJointValue('left_hand_thumb_1_joint', fistVal * 0.55);
+        entry.robot.setJointValue('right_hand_index_0_joint', fistVal);
+        entry.robot.setJointValue('right_hand_index_1_joint', fistVal);
+        entry.robot.setJointValue('right_hand_middle_0_joint', fistVal);
+        entry.robot.setJointValue('right_hand_middle_1_joint', fistVal);
+        entry.robot.setJointValue('right_hand_thumb_1_joint', -fistVal * 0.55);
+      }
+
+      const scrub = document.getElementById('mocapScrub');
+      const info = document.getElementById('mocapFrameInfo');
+      if (scrub) scrub.value = idx;
+      if (info) {
+        const curSec = (idx / mocapState.fps).toFixed(1);
+        const totSec = (frames.length / mocapState.fps).toFixed(1);
+        info.textContent = `${curSec}s / ${totSec}s (${mocapState.fps} FPS)`;
+      }
+    }
+
+    function resetRobotTransform(entry) {
+      entry.wrapper.position.set(0, 0, 0);
+      entry.wrapper.rotation.set(0, 0, 0);
+      entry.robot.rotation.set(-Math.PI / 2, 0, 0);
+      entry.robot.position.set(0, 0, 0);
+      entry.joints.forEach(j => entry.robot.setJointValue(j.name, 0));
+      entry.wrapper.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(entry.wrapper);
+      if (isFinite(box.min.y)) {
+        const center = box.getCenter(new THREE.Vector3());
+        entry.robot.position.x -= center.x;
+        entry.robot.position.z -= center.z;
+        entry.robot.position.y -= box.min.y;
+      }
+    }
+
+    async function startMocapClip(clipId) {
+      if (!clipId || !MOCAP_CLIPS[clipId]) {
+        stopMocap();
+        return;
+      }
+      const clip = MOCAP_CLIPS[clipId];
+      showLoading(`Đang tải dữ liệu Mocap thật: ${clip.label}...`);
+      try {
+        if (mode !== 'single' || selectedIndex !== 0) {
+          await showSingle(0);
+        }
+        const frames = await loadMocapCSV(clipId);
+        mocapState.active = true;
+        mocapState.playing = true;
+        mocapState.clipId = clipId;
+        mocapState.frames = frames;
+        mocapState.fps = clip.fps;
+        mocapState.frameFloat = 0;
+
+        document.getElementById('mocapSelect').value = clipId;
+        document.getElementById('mocapBar').style.display = 'flex';
+        document.getElementById('mocapScrub').max = Math.max(0, frames.length - 1);
+        document.getElementById('btnMocapPlay').textContent = '⏸ Tạm dừng';
+        document.getElementById('hudMovePill').style.display = 'inline-flex';
+        document.getElementById('hudMoveText').textContent = `${clip.label} · ${clip.source}`;
+
+        // Nice dynamic camera angle for mocap
+        controls.target.set(0, 0.72, 0);
+        camera.position.set(1.65, 1.15, 2.05);
+        controls.update();
+
+        const g1 = modelCache.get('unitree_g1');
+        if (g1) applyMocapFrame(g1, frames, 0);
+      } catch (err) {
+        console.error('Mocap load error:', err);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function stopMocap() {
+      mocapState.active = false;
+      mocapState.clipId = '';
+      document.getElementById('mocapSelect').value = '';
+      document.getElementById('mocapBar').style.display = 'none';
+      document.getElementById('hudMovePill').style.display = 'none';
+      const g1 = modelCache.get('unitree_g1');
+      if (g1) resetRobotTransform(g1);
+    }
+
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+
+    function showLoading(msg) {
+      loadingText.textContent = msg;
+      loadingOverlay.classList.add('show');
+    }
+    function hideLoading() {
+      loadingOverlay.classList.remove('show');
+    }
+
+    function applyWireframeToObject(obj, wf) {
+      obj.traverse(child => {
+        if (child.isMesh && child.material) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach(m => { m.wireframe = wf; });
+        }
+      });
+    }
+
+    function loadURDFModel(modelDef) {
+      if (modelCache.has(modelDef.id)) {
+        return Promise.resolve(modelCache.get(modelDef.id));
+      }
+      return new Promise((resolve, reject) => {
+        const manager = new THREE.LoadingManager();
+        const loader = new URDFLoader(manager);
+        loader.packages = modelDef.packages || {};
+
+        const stlLoader = new STLLoader(manager);
+        const objLoader = new OBJLoader(manager);
+        const daeLoader = new ColladaLoader(manager);
+
+        loader.loadMeshCb = (path, mgr, material, onComplete) => {
+          const ext = path.split('.').pop().toLowerCase();
+          const makePbrMat = () => {
+            const col = (material && material.color) ? material.color.clone() : new THREE.Color(modelDef.defaultTint);
+            return new THREE.MeshStandardMaterial({
+              color: col,
+              roughness: 0.42,
+              metalness: 0.35
+            });
+          };
+          if (ext === 'stl') {
+            stlLoader.load(
+              path,
+              geom => {
+                geom.computeVertexNormals();
+                const mesh = new THREE.Mesh(geom, makePbrMat());
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                onComplete(mesh);
+              },
+              undefined,
+              err => { console.warn('STL load failed:', path, err); onComplete(null, err); }
+            );
+          } else if (ext === 'obj') {
+            objLoader.load(
+              path,
+              obj => {
+                obj.traverse(c => {
+                  if (c.isMesh) {
+                    c.material = makePbrMat();
+                    c.castShadow = true;
+                    c.receiveShadow = true;
+                  }
+                });
+                onComplete(obj);
+              },
+              undefined,
+              err => { console.warn('OBJ load failed:', path, err); onComplete(null, err); }
+            );
+          } else if (ext === 'dae') {
+            daeLoader.load(
+              path,
+              dae => {
+                dae.scene.traverse(c => {
+                  if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
+                });
+                onComplete(dae.scene);
+              },
+              undefined,
+              err => { console.warn('DAE load failed:', path, err); onComplete(null, err); }
+            );
+          } else {
+            onComplete(null);
+          }
+        };
+
+        let loadedRobot = null;
+        manager.onLoad = () => {
+          if (!loadedRobot) return;
+          // Wrap in a normalized container (ROS Z-up -> Three.js Y-up, feet on y=0)
+          const wrapper = new THREE.Group();
+          loadedRobot.rotation.x = -Math.PI / 2;
+          wrapper.add(loadedRobot);
+          wrapper.updateMatrixWorld(true);
+
+          const box = new THREE.Box3().setFromObject(wrapper);
+          if (isFinite(box.min.y)) {
+            const center = box.getCenter(new THREE.Vector3());
+            loadedRobot.position.x -= center.x;
+            loadedRobot.position.z -= center.z;
+            loadedRobot.position.y -= box.min.y;
+          }
+          wrapper.updateMatrixWorld(true);
+
+          // Collect movable joints
+          const movableJoints = Object.values(loadedRobot.joints || {}).filter(
+            j => j.jointType === 'revolute' || j.jointType === 'continuous' || j.jointType === 'prismatic'
+          );
+
+          const entry = { wrapper, robot: loadedRobot, joints: movableJoints, def: modelDef };
+          modelCache.set(modelDef.id, entry);
+          resolve(entry);
+        };
+
+        loader.load(
+          modelDef.urdf,
+          robot => { loadedRobot = robot; },
+          undefined,
+          err => { reject(err); }
+        );
+      });
+    }
+
+    // =========================================================================
+    // 4. DISPLAY MODES (SINGLE vs LINEUP)
+    // =========================================================================
+    function clearSceneRobots() {
+      while (robotRootGroup.children.length > 0) {
+        robotRootGroup.remove(robotRootGroup.children[0]);
+      }
+      activeRobots = [];
+    }
+
+    async function showSingle(idx) {
+      if (idx !== 0 && mocapState.active) stopMocap();
+      mode = 'single';
+      selectedIndex = idx;
+      const def = MODELS[idx];
+      updateHeaderAndStrip();
+      showLoading(`Đang tải file CAD/URDF thật: ${def.name}...`);
+
+      try {
+        const entry = await loadURDFModel(def);
+        clearSceneRobots();
+        entry.wrapper.position.set(0, 0, 0);
+        applyWireframeToObject(entry.wrapper, wireframeMode);
+        robotRootGroup.add(entry.wrapper);
+        activeRobots = [entry];
+
+        // Frame camera nicely to real bounding box
+        const box = new THREE.Box3().setFromObject(entry.wrapper);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const dist = Math.max(size.y * 1.45, 2.0);
+        controls.target.copy(center);
+        camera.position.set(center.x + dist * 0.65, center.y + size.y * 0.15, center.z + dist * 0.95);
+        controls.update();
+
+        updateInspector(entry);
+      } catch (e) {
+        console.error(e);
+        loadingText.textContent = `Lỗi tải ${def.name}: ${e.message || e}`;
+        return;
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function showLineup() {
+      mode = 'lineup';
+      updateHeaderAndStrip();
+      showLoading('Đang tải đồng thời cả 6 mẫu CAD/URDF chính hãng...');
+
+      try {
+        const entries = [];
+        for (let i = 0; i < MODELS.length; i++) {
+          loadingText.textContent = `Đang tải (${i + 1}/${MODELS.length}): ${MODELS[i].name}...`;
+          const entry = await loadURDFModel(MODELS[i]);
+          entries.push(entry);
+        }
+
+        clearSceneRobots();
+        const spacing = 1.05;
+        const startX = -((entries.length - 1) * spacing) / 2;
+        entries.forEach((entry, i) => {
+          entry.wrapper.position.set(startX + i * spacing, 0, 0);
+          applyWireframeToObject(entry.wrapper, wireframeMode);
+          robotRootGroup.add(entry.wrapper);
+        });
+        activeRobots = entries;
+
+        controls.target.set(0, 0.85, 0);
+        camera.position.set(0, 1.85, 6.2);
+        controls.update();
+
+        updateInspector(entries[selectedIndex]);
+        document.getElementById('hudName').textContent = 'So sánh 6 mẫu CAD/URDF chính hãng';
+        document.getElementById('hudSub').textContent = 'Tỷ lệ thực tế 1:1';
+      } catch (e) {
+        console.error(e);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // =========================================================================
+    // 5. UI & JOINT CONTROLS
+    // =========================================================================
+    const strip = document.getElementById('robotStrip');
+    function updateHeaderAndStrip() {
+      document.getElementById('btnSingle').classList.toggle('active', mode === 'single');
+      document.getElementById('btnLineup').classList.toggle('active', mode === 'lineup');
+      document.getElementById('btnAutoRotate').classList.toggle('active', autoRotate);
+      document.getElementById('btnWireframe').classList.toggle('active', wireframeMode);
+
+      strip.innerHTML = '';
+      MODELS.forEach((m, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `robot-chip ${idx === selectedIndex ? 'active' : ''}`;
+        btn.innerHTML = `
+          <span class="chip-dot" style="background:${m.color}"></span>
+          <span>${m.shortName}</span>
+          <span class="chip-tag">${m.format.split('+')[1].trim()}</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectedIndex = idx;
+          if (mode === 'single') {
+            showSingle(idx);
+          } else {
+            updateHeaderAndStrip();
+            const entry = modelCache.get(m.id);
+            if (entry) {
+              updateInspector(entry);
+              controls.target.set(entry.wrapper.position.x, 0.85, 0);
+            }
+          }
+        });
+        strip.appendChild(btn);
+      });
+    }
+
+    function updateInspector(entry) {
+      const m = entry.def;
+      document.getElementById('hudDot').style.background = m.color;
+      if (mode === 'single') {
+        document.getElementById('hudName').textContent = m.name;
+        document.getElementById('hudSub').textContent = `${m.height} · ${entry.joints.length} khớp thật`;
+      }
+
+      document.getElementById('specName').textContent = m.name;
+      document.getElementById('specMaker').textContent = m.maker;
+      document.getElementById('specDesc').textContent = m.desc;
+      document.getElementById('specHeight').textContent = m.height;
+      document.getElementById('specJoints').textContent = `${entry.joints.length} khớp`;
+      document.getElementById('specFormat').textContent = m.format;
+      document.getElementById('specRepo').textContent = m.repo;
+      document.getElementById('jointCount').textContent = entry.joints.length;
+
+      // Build real URDF joint sliders
+      const list = document.getElementById('jointsList');
+      list.innerHTML = '';
+      entry.joints.forEach(j => {
+        const min = (j.limit && isFinite(j.limit.lower)) ? j.limit.lower : -Math.PI;
+        const max = (j.limit && isFinite(j.limit.upper)) ? j.limit.upper : Math.PI;
+        const cur = Array.isArray(j.jointValue) ? (j.jointValue[0] || 0) : (j.angle || 0);
+
+        const row = document.createElement('div');
+        row.className = 'joint-row';
+        row.innerHTML = `
+          <div class="joint-head">
+            <span class="joint-name" title="${j.name}">${j.name}</span>
+            <span class="joint-val">${(cur * 57.2958).toFixed(0)}°</span>
+          </div>
+          <input type="range" min="${min}" max="${max}" step="0.02" value="${cur}" />
+        `;
+        const slider = row.querySelector('input');
+        const valEl = row.querySelector('.joint-val');
+        slider.addEventListener('input', () => {
+          if (mocapState.active) stopMocap();
+          const v = parseFloat(slider.value);
+          entry.robot.setJointValue(j.name, v);
+          valEl.textContent = `${(v * 57.2958).toFixed(0)}°`;
+        });
+        list.appendChild(row);
+      });
+    }
+
+    // Buttons
+    document.getElementById('btnSingle').addEventListener('click', () => showSingle(selectedIndex));
+    document.getElementById('btnLineup').addEventListener('click', () => {
+      if (mocapState.active) stopMocap();
+      showLineup();
+    });
+    document.getElementById('mocapSelect').addEventListener('change', (e) => {
+      startMocapClip(e.target.value);
+    });
+    document.getElementById('outfitSelect').addEventListener('change', (e) => {
+      applyOutfit(e.target.value);
+    });
+    document.getElementById('btnMocapPlay').addEventListener('click', () => {
+      mocapState.playing = !mocapState.playing;
+      document.getElementById('btnMocapPlay').textContent = mocapState.playing ? '⏸ Tạm dừng' : '▶ Phát tiếp';
+    });
+    document.getElementById('mocapScrub').addEventListener('input', (e) => {
+      mocapState.frameFloat = parseInt(e.target.value, 10) || 0;
+      const g1 = modelCache.get('unitree_g1');
+      if (g1 && mocapState.frames) applyMocapFrame(g1, mocapState.frames, mocapState.frameFloat);
+    });
+    document.getElementById('mocapSpeed').addEventListener('change', (e) => {
+      mocapState.speed = parseFloat(e.target.value) || 1.0;
+    });
+    document.getElementById('btnLockXZ').addEventListener('click', () => {
+      mocapState.lockXZ = !mocapState.lockXZ;
+      document.getElementById('btnLockXZ').classList.toggle('active', mocapState.lockXZ);
+    });
+    document.getElementById('btnMocapStop').addEventListener('click', () => stopMocap());
+    document.getElementById('btnAutoRotate').addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      controls.autoRotate = autoRotate;
+      controls.autoRotateSpeed = 2.0;
+      updateHeaderAndStrip();
+    });
+    document.getElementById('btnWireframe').addEventListener('click', () => {
+      wireframeMode = !wireframeMode;
+      activeRobots.forEach(e => applyWireframeToObject(e.wrapper, wireframeMode));
+      updateHeaderAndStrip();
+    });
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      autoRotate = false;
+      controls.autoRotate = false;
+      if (mode === 'lineup') {
+        controls.target.set(0, 0.85, 0);
+        camera.position.set(0, 1.85, 6.2);
+      } else if (activeRobots[0]) {
+        const box = new THREE.Box3().setFromObject(activeRobots[0].wrapper);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const dist = Math.max(size.y * 1.45, 2.0);
+        controls.target.copy(center);
+        camera.position.set(center.x + dist * 0.65, center.y + size.y * 0.15, center.z + dist * 0.95);
+      }
+      controls.update();
+      updateHeaderAndStrip();
+    });
+
+    document.getElementById('btnResetJoints').addEventListener('click', () => {
+      if (mocapState.active) stopMocap();
+      const entry = modelCache.get(MODELS[selectedIndex].id);
+      if (entry) {
+        resetRobotTransform(entry);
+        updateInspector(entry);
+      }
+      updateHeaderAndStrip();
+    });
+
+    // Tabs
+    const tabSpecs = document.getElementById('tabSpecs');
+    const tabJoints = document.getElementById('tabJoints');
+    const panelSpecs = document.getElementById('panelSpecs');
+    const panelJoints = document.getElementById('panelJoints');
+    tabSpecs.addEventListener('click', () => {
+      tabSpecs.classList.add('active'); tabJoints.classList.remove('active');
+      panelSpecs.classList.remove('hidden'); panelJoints.classList.add('hidden');
+    });
+    tabJoints.addEventListener('click', () => {
+      tabJoints.classList.add('active'); tabSpecs.classList.remove('active');
+      panelJoints.classList.remove('hidden'); panelSpecs.classList.add('hidden');
+    });
+
+    // Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // Render Loop
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (mocapState.active && mocapState.frames && mocapState.frames.length > 0) {
+        const g1 = modelCache.get('unitree_g1');
+        if (g1) {
+          if (mocapState.playing) {
+            mocapState.frameFloat = (mocapState.frameFloat + dt * mocapState.fps * mocapState.speed) % mocapState.frames.length;
+          }
+          applyMocapFrame(g1, mocapState.frames, mocapState.frameFloat);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Boot with bare Unitree G1 + Real Karate Spin Mocap
+    showSingle(0).then(async () => {
+      await startMocapClip('karate_spin');
+    });
+    animate(performance.now());
+  </script>
+</body>
+</html>
