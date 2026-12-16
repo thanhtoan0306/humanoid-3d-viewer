@@ -168,6 +168,7 @@
       <button id="btnLineup" class="btn">So sánh tất cả 6 mẫu</button>
       <select id="mocapSelect" class="btn" style="border-color:#f59e0b; color:#fde68a; background:#1e1b18; max-width:250px;">
         <option value="">-- Chọn Mocap thật (Unitree G1) --</option>
+        <option value="dance_shuffle">🕺 Shuffle Dance (exptech/g1-moves · 60 FPS)</option>
         <option value="atom_boxing_7s_mocap">🥊 Atom Boxing 7s (Ghép 5 Mocap thật · 60 FPS)</option>
         <option value="atom_boxing_7s">🥊 Atom Boxing 7s (Biên đạo theo clip · 60 FPS)</option>
         <option value="karate_spin">🥋 Karate Spin (exptech/g1-moves)</option>
@@ -468,6 +469,12 @@
     ];
 
     const MOCAP_CLIPS = {
+      dance_shuffle: {
+        label: 'Shuffle Dance (Mocap thật · 60 FPS)',
+        source: 'Hugging Face · exptech/g1-moves (J_Dance17_Shuffle)',
+        url: './motions/dance_shuffle.csv',
+        fps: 60
+      },
       atom_boxing_7s_mocap: {
         label: 'Atom Boxing 7s (Ghép 5 Mocap thật · 60 FPS)',
         source: 'Ghép từ exptech/g1-moves: Guard + QuickJab + LevelChange + RapidPunch + PowerBurst',
@@ -1240,9 +1247,9 @@
       renderer.render(scene, camera);
     }
 
-    // Boot with bare Unitree G1 + 7s Atom Boxing (Stitched Real Mocap)
+    // Boot with bare Unitree G1 + Shuffle Dance (60 FPS)
     showSingle(0).then(async () => {
-      await startMocapClip('atom_boxing_7s_mocap');
+      await startMocapClip('dance_shuffle');
     });
     animate(performance.now());
   </script>
