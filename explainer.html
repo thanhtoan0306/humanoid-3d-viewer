@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unitree G1 Science Explainer — Chu Kỳ Giấc Ngủ (Style C'est pas sorcier)</title>
+  <title>Người Que 3D Explainer — Chu Kỳ Giấc Ngủ (Style C'est pas sorcier)</title>
   <script type="importmap">
   {
     "imports": {
       "three": "./node_modules/three/build/three.module.js",
       "three/": "./node_modules/three/",
-      "three/addons/": "./node_modules/three/examples/jsm/",
-      "urdf-loader": "./node_modules/urdf-loader/src/URDFLoader.js"
+      "three/addons/": "./node_modules/three/examples/jsm/"
     }
   }
   </script>
@@ -24,8 +23,6 @@
       --muted: #94a3b8;
       --cyan: #22d3ee;
       --yellow: #facc15;
-      --pink: #e879f9;
-      --red: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
@@ -33,7 +30,7 @@
 
     header {
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 9px 16px; background: var(--panel); border-bottom: 1px solid var(--border); z-index: 15;
+      padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--border); z-index: 15;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .tv-badge {
@@ -45,7 +42,7 @@
     .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
       cursor: pointer; text-decoration: none; transition: all 0.15s; white-space: nowrap;
     }
     .btn:hover { border-color: var(--cyan); color: #fff; }
@@ -54,89 +51,68 @@
     #stageWrap { flex: 1; position: relative; min-height: 0; overflow: hidden; }
     #stageWrap canvas { width: 100%; height: 100%; display: block; }
 
-    /* Classic Top Title Caption Banner (like TikTok @tound34) */
     .caption-banner {
-      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
       background: rgba(255, 255, 255, 0.95); color: #0f172a;
-      padding: 7px 18px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      padding: 6px 16px; border-radius: 9px; box-shadow: 0 6px 20px rgba(0,0,0,0.32);
       text-align: center; pointer-events: none; z-index: 10; max-width: 90%;
     }
-    .caption-banner .q { font-size: 14px; font-weight: 800; }
-    .caption-banner .sub { font-size: 11px; font-weight: 600; color: #475569; margin-top: 1px; }
+    .caption-banner .q { font-size: 13.5px; font-weight: 800; }
+    .caption-banner .sub { font-size: 11px; font-weight: 600; color: #475569; }
 
-    /* Bottom Subtitle & Chapter Controls */
     .presenter-dock {
-      position: absolute; bottom: 14px; left: 16px; right: 16px; z-index: 10;
-      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+      position: absolute; bottom: 10px; left: 14px; right: 14px; z-index: 10;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
     }
     .subtitle-box {
-      align-self: center; max-width: 760px; width: 100%;
-      background: rgba(15, 20, 30, 0.90); border: 1px solid rgba(250, 204, 21, 0.45);
-      backdrop-filter: blur(8px); border-radius: 11px; padding: 11px 16px;
-      pointer-events: auto; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      align-self: center; max-width: 780px; width: 100%;
+      background: rgba(15, 20, 30, 0.88); border: 1px solid rgba(250, 204, 21, 0.45);
+      backdrop-filter: blur(8px); border-radius: 10px; padding: 9px 14px;
+      pointer-events: auto; box-shadow: 0 8px 22px rgba(0,0,0,0.42);
     }
-    .sub-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;
-    }
+    .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
     .step-pill {
       font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px;
       background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.35);
     }
-    .sub-text { font-size: 13.5px; line-height: 1.48; color: #f8fafc; }
+    .sub-text { font-size: 13px; line-height: 1.42; color: #f8fafc; }
 
     .controls-row {
-      align-self: center; max-width: 760px; width: 100%;
+      align-self: center; max-width: 780px; width: 100%;
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      background: rgba(22, 30, 46, 0.92); border: 1px solid var(--border);
-      backdrop-filter: blur(8px); border-radius: 10px; padding: 7px 10px; pointer-events: auto;
+      background: rgba(22, 30, 46, 0.90); border: 1px solid var(--border);
+      backdrop-filter: blur(8px); border-radius: 9px; padding: 6px 10px; pointer-events: auto;
     }
-    .step-dots { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .step-dots { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .dot-btn {
-      padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
       background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .dot-btn.active { background: #facc15; color: #111827; border-color: #fde047; }
-
-    #loadingOverlay {
-      position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 10px;
-      background: rgba(15, 20, 30, 0.85); transition: opacity 0.25s;
-    }
-    #loadingOverlay.hide { opacity: 0; pointer-events: none; }
-    .spinner {
-      width: 34px; height: 34px; border: 3px solid rgba(250, 204, 21, 0.25);
-      border-top-color: #facc15; border-radius: 50%; animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
   <header>
     <div class="brand">
-      <div class="tv-badge">G1 SCIENCE LAB</div>
+      <div class="tv-badge">SCIENCE LAB 3D</div>
       <div>
-        <h1>Unitree G1 Explainer Scene — Style "C'est pas sorcier"</h1>
-        <p>G1 đóng vai người giải thích khoa học đứng sau mô hình bàn trực quan Chu Kỳ Giấc Ngủ</p>
+        <h1>Người Que 3D Explainer — Style "C'est pas sorcier"</h1>
+        <p>Người que 3D có hệ khớp IK 2 đoạn chỉ tay chính xác vào từng điểm trên mô hình Chu Kỳ Giấc Ngủ</p>
       </div>
     </div>
     <div class="toolbar">
       <button id="btnCamAuto" class="btn active">🎥 Góc máy đạo diễn</button>
-      <button id="btnCamPresenter" class="btn">🤖 Góc MC G1</button>
+      <button id="btnCamPresenter" class="btn">🧍 Toàn cảnh MC</button>
       <button id="btnCamBoard" class="btn">📊 Cận cảnh bảng</button>
       <a href="./index.html" class="btn">← Về 3D Viewer chính</a>
     </div>
   </header>
 
   <main id="stageWrap">
-    <div id="loadingOverlay">
-      <div class="spinner"></div>
-      <div style="font-size:13px; color:#fde68a;">Đang dựng trường quay khoa học & tải Unitree G1 URDF...</div>
-    </div>
-
     <div class="caption-banner">
       <div class="q">Chu kỳ giấc ngủ hoạt động như thế nào?</div>
-      <div class="sub">Giải thích cùng Unitree G1 · Mô hình trực quan 3D</div>
+      <div class="sub">Người que 3D chỉ tay chính xác (2-Bone IK) · Mô hình trực quan</div>
     </div>
 
     <div class="presenter-dock">
@@ -162,72 +138,70 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-    import URDFLoader from 'urdf-loader';
 
     // =========================================================================
-    // 1. SCRIPTED EXPLAINER CHAPTERS (C'est pas sorcier Sleep Cycle Flow)
+    // 1. CHAPTERS WITH EXACT POINTING MODES
     // =========================================================================
     const CHAPTERS = [
       {
         id: 0, short: '1. Mở màn', badge: 'Phần 1 / 6 · Mở màn',
         metric: 'Tổng quan · 90 phút / chu kỳ',
-        text: 'Chào các bạn! Một đêm ngủ ngon không hề phẳng lặng đâu — giấc ngủ của chúng ta chạy theo từng chu kỳ khoảng 90 phút, lên xuống liên tục như chiếc tàu lượn trên mô hình trước mặt mình đây!',
+        text: 'Chào các bạn! Một đêm ngủ ngon không hề phẳng lặng — giấc ngủ chạy theo từng chu kỳ 90 phút, lên xuống liên tục trên đường ray đỏ trước mặt mình đây!',
         bedProgress: 0.04,
-        cam: { pos: [0.0, 1.24, 2.55], target: [0.0, 0.88, 0.15] },
-        gesture: 'welcome'
+        cam: { pos: [0.0, 1.32, 2.75], target: [0.0, 0.84, 0.25] },
+        mode: 'welcome'
       },
       {
         id: 1, short: '2. Ru ngủ', badge: 'Phần 2 / 6 · Tỉnh táo → Thiu thiu',
         metric: 'Tầng trên (Xanh) · Sóng Alpha',
-        text: 'Bắt đầu ở dải màu xanh trên cùng: khi bạn vừa nhắm mắt, sóng não chậm dần từ trạng thái tỉnh táo và chiếc giường nhỏ bắt đầu trượt xuống đường ray đỏ để vào giấc.',
+        text: 'Nhìn ngay đầu ngón tay mình chỉ ở dải màu xanh trên cùng: khi vừa nhắm mắt, sóng não chậm dần và chiếc giường nhỏ bắt đầu trượt xuống đường ray đỏ.',
         bedProgress: 0.14,
-        cam: { pos: [-0.42, 1.18, 2.15], target: [-0.45, 0.84, 0.48] },
-        gesture: 'pointLeft'
+        cam: { pos: [-0.32, 1.24, 2.38], target: [-0.36, 0.80, 0.42] },
+        mode: 'pointBedRight'
       },
       {
         id: 2, short: '3. Ngủ nông', badge: 'Phần 3 / 6 · Ngủ nông (Light Sleep)',
         metric: 'Tầng giữa (Tím) · Sóng Theta',
-        text: 'Tiếp theo ta đi qua tầng màu tím — giấc ngủ nông. Nhịp tim chậm lại, nhiệt độ cơ thể giảm nhẹ, nhưng nếu có tiếng động mạnh bạn vẫn rất dễ giật mình tỉnh giấc.',
+        text: 'Chiếc giường đang đi qua tầng màu tím — giấc ngủ nông. Nhịp tim chậm lại, cơ thể thả lỏng nhưng bạn vẫn dễ tỉnh giấc nếu có tiếng động.',
         bedProgress: 0.28,
-        cam: { pos: [-0.15, 1.05, 1.72], target: [-0.28, 0.72, 0.52] },
-        gesture: 'explainBoth'
+        cam: { pos: [-0.12, 1.18, 2.25], target: [-0.22, 0.76, 0.48] },
+        mode: 'pointBedRight'
       },
       {
         id: 3, short: '4. Ngủ sâu', badge: 'Phần 4 / 6 · Ngủ sâu (Deep Sleep · ZZZ)',
         metric: 'Tầng đáy (Đen) · Sóng Delta chậm',
-        text: 'Xuống tới đáy màu đen này chính là NGỦ SÂU! Sóng não Delta lúc này chậm và biên độ lớn nhất — đây là lúc cơ thể phục hồi cơ bắp, tăng miễn dịch và nạp lại năng lượng.',
+        text: 'Xuống tới tận đáy màu đen ngay đầu que chỉ này chính là NGỦ SÂU! Sóng Delta chậm và sâu nhất — cơ thể phục hồi cơ bắp và nạp lại toàn bộ năng lượng.',
         bedProgress: 0.44,
-        cam: { pos: [0.08, 0.98, 1.62], target: [-0.05, 0.64, 0.52] },
-        gesture: 'pointDown'
+        cam: { pos: [0.05, 1.16, 2.25], target: [-0.04, 0.72, 0.48] },
+        mode: 'pointBedRight'
       },
       {
         id: 4, short: '5. Ngủ mơ REM', badge: 'Phần 5 / 6 · Ngủ mơ REM (Paradoxical)',
         metric: 'Đỉnh chu kỳ · Mắt đảo nhanh & Mơ',
-        text: 'Sau giấc ngủ sâu, đường ray đỏ lại vọt lên cao tới giai đoạn REM! Não bộ hoạt động cực mạnh gần như lúc thức để sắp xếp trí nhớ và tạo ra những giấc mơ sống động.',
+        text: 'Sau giấc ngủ sâu, đường ray đỏ lại vọt lên ngay điểm tay trái mình đang chỉ — giai đoạn REM! Não hoạt động cực mạnh để sắp xếp trí nhớ và tạo giấc mơ.',
         bedProgress: 0.64,
-        cam: { pos: [0.35, 1.16, 2.05], target: [0.25, 0.86, 0.42] },
-        gesture: 'excitedUp'
+        cam: { pos: [0.28, 1.24, 2.38], target: [0.22, 0.80, 0.42] },
+        mode: 'pointBedLeft'
       },
       {
         id: 5, short: '6. Tổng kết', badge: 'Phần 6 / 6 · Lặp lại 4–6 chu kỳ/đêm',
         metric: 'Cả đêm · 7–8 tiếng ngủ chuẩn',
-        text: 'Và cứ thế, một đêm chúng ta lặp lại 4 đến 6 chu kỳ nối tiếp nhau, trong đó ngủ sâu nhiều ở đầu đêm còn ngủ mơ REM dài hơn về gần sáng. Thật kỳ diệu phải không nào!',
+        text: 'Và cứ thế, cả đêm chúng ta đi qua 4 đến 6 chu kỳ nối tiếp nhau: đầu đêm nhiều ngủ sâu, gần sáng nhiều ngủ mơ REM. Quá dễ hiểu phải không nào!',
         bedProgress: 0.90,
-        cam: { pos: [0.0, 1.26, 2.68], target: [0.0, 0.86, 0.15] },
-        gesture: 'summary'
+        cam: { pos: [0.0, 1.34, 2.82], target: [0.0, 0.82, 0.22] },
+        mode: 'summary'
       }
     ];
 
     // =========================================================================
-    // 2. THREE.JS STUDIO SCENE (C'est pas sorcier Science Truck Vibe)
+    // 2. THREE.JS SCIENCE STUDIO SCENE
     // =========================================================================
     const wrap = document.getElementById('stageWrap');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1b2230);
 
     const camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 40);
-    camera.position.set(0.0, 1.24, 2.55);
+    camera.position.set(0.0, 1.32, 2.75);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -240,10 +214,9 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(0, 0.88, 0.15);
+    controls.target.set(0, 0.84, 0.25);
 
-    // Warm TV Studio Lighting
-    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.25));
+    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.28));
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.1);
     keyLight.position.set(2.5, 4.5, 4.0);
     keyLight.castShadow = true;
@@ -255,25 +228,24 @@
     fillLight.position.set(-3.0, 2.5, 2.5);
     scene.add(fillLight);
 
-    // --- Studio Floor (Warm wood) ---
+    // Warm Wood Floor
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(14, 10),
-      new THREE.MeshStandardMaterial({ color: 0xd6b588, roughness: 0.78, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ color: 0xd6b588, roughness: 0.78 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // --- Back Truck Lab Wall (Silver/grey panels + iconic yellow vertical beams!) ---
+    // Truck Lab Wall + Yellow Beams + Clouds
     const backWall = new THREE.Mesh(
       new THREE.PlaneGeometry(8, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.7, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.7, metalness: 0.12 })
     );
     backWall.position.set(0, 1.8, -1.05);
     backWall.receiveShadow = true;
     scene.add(backWall);
 
-    // Panel grid lines on back wall
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.4 });
     for (let y = 0.7; y <= 2.4; y += 0.85) {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.03, 0.03), trimMat);
@@ -281,7 +253,6 @@
       scene.add(bar);
     }
 
-    // Iconic Yellow Vertical Structural Beams (C'est pas sorcier truck!)
     const yellowBeamMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.15 });
     [-1.75, -0.58, 0.58, 1.75].forEach(x => {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.4, 0.08), yellowBeamMat);
@@ -290,7 +261,6 @@
       scene.add(beam);
     });
 
-    // Hanging White Cloud Cutouts near ceiling (signature prop in @tound34!)
     const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
     function makeCloud(x, y, z, s = 1) {
       const g = new THREE.Group();
@@ -308,56 +278,43 @@
     makeCloud(1.05, 1.84, -0.80, 1.05);
 
     // =========================================================================
-    // 3. THE INTERACTIVE "MAQUETTE" SLEEP-CYCLE EXPLAINER BOARD (IN FRONT OF G1)
+    // 3. SLEEP-CYCLE EXPLAINER BOARD ("MAQUETTE")
     // =========================================================================
     const BOARD_W = 1.92;
     const BOARD_H = 0.72;
-    const BOARD_Z = 0.56;
-    const BOARD_Y = 0.44; // Top of board at y = 0.80m (waist/chest height of G1!)
+    const BOARD_Z = 0.54;
+    const BOARD_Y = 0.48; // Slightly higher so bottom is always visible above subtitles!
 
-    // Build crisp CanvasTexture for the 3-band Sleep Cycle Graph (exact @tound34 colors!)
     function createSleepBoardTexture() {
       const c = document.createElement('canvas');
       c.width = 1280; c.height = 480;
       const ctx = c.getContext('2d');
 
-      // 3 Horizontal Bands: Top Cyan (Awake/REM), Middle Lilac (Light), Bottom Dark Charcoal (Deep)
-      ctx.fillStyle = '#29b6c8'; // Cyan
-      ctx.fillRect(0, 0, 1280, 140);
-      ctx.fillStyle = '#c8b6d6'; // Lilac/Pink
-      ctx.fillRect(0, 140, 1280, 130);
-      ctx.fillStyle = '#181a1f'; // Dark Deep Sleep
-      ctx.fillRect(0, 270, 1280, 210);
-
-      // Divider lines
+      ctx.fillStyle = '#29b6c8'; ctx.fillRect(0, 0, 1280, 140);
+      ctx.fillStyle = '#c8b6d6'; ctx.fillRect(0, 140, 1280, 130);
+      ctx.fillStyle = '#181a1f'; ctx.fillRect(0, 270, 1280, 210);
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillRect(0, 138, 1280, 3);
       ctx.fillRect(0, 268, 1280, 3);
 
-      // Left Band Labels + Brainwaves
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 20px sans-serif';
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 20px sans-serif';
       ctx.fillText('TỈNH / NGỦ MƠ (REM)', 24, 34);
       ctx.fillText('NGỦ NÔNG (LIGHT)', 24, 174);
       ctx.fillStyle = '#e2e8f0';
       ctx.fillText('NGỦ SÂU (DEEP)', 24, 304);
 
-      // Draw Brainwave ECG curves on the left side of each band
       function drawWave(yCenter, freq, amp, color, xStart, xEnd) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
+        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
         for (let x = xStart; x <= xEnd; x += 2) {
           const y = yCenter + Math.sin((x - xStart) * freq) * amp * (0.7 + 0.3 * Math.sin(x * 0.04));
           if (x === xStart) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
-      drawWave(86, 0.32, 14, '#0f172a', 30, 240);    // Fast Beta/REM
-      drawWave(215, 0.16, 18, '#3b0764', 30, 240);   // Medium Alpha/Theta
-      drawWave(370, 0.065, 32, '#f8fafc', 30, 240);  // Slow Deep Delta
+      drawWave(86, 0.32, 14, '#0f172a', 30, 240);
+      drawWave(215, 0.16, 18, '#3b0764', 30, 240);
+      drawWave(370, 0.065, 32, '#f8fafc', 30, 240);
 
-      // Stepped RED Sleep Cycle Track across the board (3 full cycles)
       const pts = [
         [270, 72], [350, 72], [350, 205], [430, 205], [430, 380], [540, 380],
         [540, 205], [610, 205], [610, 115], [690, 115],
@@ -366,22 +323,17 @@
         [1005, 205], [1075, 205], [1075, 315], [1145, 315],
         [1145, 100], [1240, 100]
       ];
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 8;
-      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8; ctx.lineJoin = 'round';
       ctx.beginPath();
       pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
       ctx.stroke();
 
-      // ZZZ labels in the Deep Sleep troughs
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 26px ui-monospace, monospace';
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 26px ui-monospace, monospace';
       ctx.fillText('ZZZ...', 448, 430);
       ctx.fillText('ZZZ...', 762, 408);
       ctx.fillText('ZZZ', 1085, 365);
 
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif';
       ctx.fillText('REM 1', 622, 95);
       ctx.fillText('REM 2', 926, 86);
       ctx.fillText('REM 3', 1165, 80);
@@ -395,16 +347,15 @@
     const maquetteGroup = new THREE.Group();
     scene.add(maquetteGroup);
 
-    // Main Table / Diorama Box
     const boardBody = new THREE.Mesh(
       new THREE.BoxGeometry(BOARD_W, BOARD_H, 0.24),
       [
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }), // right
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }), // left
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }), // top desk surface
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }), // bottom
-        new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.35 }),  // FRONT sleep graph!
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }), // back
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }),
+        new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.35 }),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }),
       ]
     );
     boardBody.position.set(0, BOARD_Y, BOARD_Z);
@@ -412,7 +363,6 @@
     boardBody.receiveShadow = true;
     maquetteGroup.add(boardBody);
 
-    // Iconic Yellow Rounded Side Pillars (just like C'est pas sorcier!)
     [-BOARD_W/2 - 0.035, BOARD_W/2 + 0.035].forEach(x => {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, BOARD_H + 0.14, 0.28), yellowBeamMat);
       post.position.set(x, BOARD_Y + 0.02, BOARD_Z);
@@ -420,7 +370,7 @@
       maquetteGroup.add(post);
     });
 
-    // Small props on desk top (classic blue table lamp + miniature brain model!)
+    // Blue desk lamp
     const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 }));
     lampBase.position.set(-0.78, BOARD_Y + BOARD_H/2 + 0.02, BOARD_Z);
     maquetteGroup.add(lampBase);
@@ -428,19 +378,26 @@
     lampShade.position.set(-0.78, BOARD_Y + BOARD_H/2 + 0.14, BOARD_Z);
     maquetteGroup.add(lampShade);
 
-    // Sliding 3D Miniature Bed Carriage riding along the RED sleep-cycle track!
+    // Sliding 3D Miniature Bed Carriage
     const bedCarriage = new THREE.Group();
     const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.06), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
     const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.028, 0.05), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.6 }));
     pillow.position.set(-0.04, 0.03, 0);
     const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.032, 0.055), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 }));
     blanket.position.set(0.02, 0.026, 0);
-    const glowDot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.4 }));
+    const glowDot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 }));
     glowDot.position.set(0, -0.02, -0.02);
     bedCarriage.add(bedFrame, pillow, blanket, glowDot);
     maquetteGroup.add(bedCarriage);
 
-    // Convert normalized progress [0..1] along curvePts to 3D world coords on board front
+    // Target highlight halo right where the stick figure points!
+    const pointerHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.065, 0.008, 12, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    pointerHalo.visible = false;
+    scene.add(pointerHalo);
+
     const segLens = [];
     let totalCurveLen = 0;
     for (let i = 0; i < curvePts.length - 1; i++) {
@@ -467,144 +424,275 @@
     }
 
     // =========================================================================
-    // 4. LOAD REAL UNITREE G1 URDF BEHIND THE EXPLAINER TABLE
+    // 4. 3D ARTICULATED STICK FIGURE ("NGƯỜI QUE") WITH 2-BONE ANALYTICAL IK
     // =========================================================================
-    let g1Robot = null;
-    const g1Container = new THREE.Group();
-    // Stand right behind the maquette facing +Z (viewer)!
-    g1Container.position.set(0, 0, 0.08);
-    scene.add(g1Container);
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.2 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.05 });
+    const jointMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.3 });
+    const pointerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.2 });
+    const glassesMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.6 });
 
-    const manager = new THREE.LoadingManager();
-    const urdfLoader = new URDFLoader(manager);
-    const stlLoader = new STLLoader(manager);
-    urdfLoader.loadMeshCb = (path, mgr, material, onComplete) => {
-      stlLoader.load(path, geom => {
-        geom.computeVertexNormals();
-        const col = (material && material.color) ? material.color.clone() : new THREE.Color(0xcbd5e1);
-        const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: col, roughness: 0.40, metalness: 0.35 }));
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        onComplete(mesh);
-      }, undefined, err => onComplete(null, err));
-    };
+    function makeBoneMesh(radius, mat = stickMat) {
+      // Unit cylinder length=1 along +Y (scaled dynamically to exact bone length!)
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 14), mat);
+      mesh.castShadow = true;
+      return mesh;
+    }
+    function makeJointSphere(radius, mat = jointMat) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), mat);
+      m.castShadow = true;
+      return m;
+    }
 
-    manager.onLoad = () => {
-      // Rotate ROS (+X forward, +Z up) -> Three.js (+Z forward toward audience, +Y up)!
-      g1Robot.rotation.set(-Math.PI / 2, 0, 0);
-      g1Container.rotation.y = -Math.PI / 2; // Now G1 faces +Z directly toward audience!
-      g1Container.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(g1Container);
-      if (isFinite(box.min.y)) {
-        g1Robot.position.y -= box.min.y;
+    const UP_AXIS = new THREE.Vector3(0, 1, 0);
+    function placeBoneBetween(mesh, a, b) {
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length();
+      mesh.position.copy(a).addScaledVector(dir, 0.5);
+      mesh.scale.set(1, Math.max(0.001, len), 1);
+      if (len > 1e-5) {
+        mesh.quaternion.setFromUnitVectors(UP_AXIS, dir.normalize());
       }
-      document.getElementById('loadingOverlay').classList.add('hide');
-    };
-    urdfLoader.load('./models/unitree_ros/robots/g1_description/g1_29dof_with_hand.urdf', robot => {
-      g1Robot = robot;
-      g1Container.add(robot);
+    }
+
+    // Exact 2-Bone Analytical IK Solver!
+    function solveTwoBoneIK(rootPos, targetPos, L1, L2, poleDir) {
+      const toTarget = new THREE.Vector3().subVectors(targetPos, rootPos);
+      const distRaw = toTarget.length();
+      const maxReach = (L1 + L2) * 0.992;
+      const minReach = Math.abs(L1 - L2) + 0.02;
+      const d = Math.max(minReach, Math.min(maxReach, distRaw));
+
+      const dir = distRaw > 1e-5 ? toTarget.clone().divideScalar(distRaw) : new THREE.Vector3(0, -1, 0);
+      // Law of cosines for shoulder angle
+      const cosA = Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2) / (2 * L1 * d)));
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA*cosA));
+
+      // Project poleDir perpendicular to dir
+      const bendDir = poleDir.clone().addScaledVector(dir, -poleDir.dot(dir));
+      if (bendDir.lengthSq() < 1e-5) bendDir.set(0, -1, 0);
+      bendDir.normalize();
+
+      const elbowPos = rootPos.clone()
+        .addScaledVector(dir, L1 * cosA)
+        .addScaledVector(bendDir, L1 * sinA);
+
+      const wristPos = rootPos.clone().addScaledVector(dir, d);
+      return { elbowPos, wristPos };
+    }
+
+    // Build Stick Figure Parts
+    const stickFigure = new THREE.Group();
+    scene.add(stickFigure);
+
+    // Head with Jamy-style glasses & eyes
+    const headGroup = new THREE.Group();
+    const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 18), headMat);
+    headSphere.castShadow = true;
+    headGroup.add(headSphere);
+
+    // Glasses frames + eyes (facing +Z in head local space)
+    [-0.048, 0.048].forEach(ex => {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.006, 10, 22), glassesMat);
+      rim.position.set(ex, 0.015, 0.125);
+      headGroup.add(rim);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), glassesMat);
+      eye.position.set(ex, 0.015, 0.122);
+      headGroup.add(eye);
     });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.007, 0.007), glassesMat);
+    bridge.position.set(0, 0.02, 0.128);
+    headGroup.add(bridge);
+    // Friendly smile
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 8, 16, Math.PI), glassesMat);
+    smile.rotation.z = Math.PI;
+    smile.position.set(0, -0.032, 0.124);
+    headGroup.add(smile);
+    stickFigure.add(headGroup);
 
-    // =========================================================================
-    // 5. EXPRESSIVE PRESENTER GESTURES (Jamy-style Talking & Pointing!)
-    // =========================================================================
-    function applyPresenterGesture(robot, gesture, t) {
-      if (!robot || !robot.joints) return;
-      const setJ = (name, val) => { if (robot.joints[name]) robot.setJointValue(name, val); };
+    // Torso, shoulders bar, hips bar, limbs & joints
+    const torsoBone = makeBoneMesh(0.036);
+    const shoulderBar = makeBoneMesh(0.026);
+    const hipBar = makeBoneMesh(0.026);
+    const lUpperArm = makeBoneMesh(0.024);
+    const lForearm = makeBoneMesh(0.021);
+    const rUpperArm = makeBoneMesh(0.024);
+    const rForearm = makeBoneMesh(0.021);
+    const lThigh = makeBoneMesh(0.028);
+    const lShin = makeBoneMesh(0.024);
+    const rThigh = makeBoneMesh(0.028);
+    const rShin = makeBoneMesh(0.024);
 
-      const talk = Math.sin(t * 5.2);
-      const talk2 = Math.cos(t * 3.4);
+    // Telescopic Presenter Pointer Wand (extends cleanly from pointing hand right to the target!)
+    const pointerStick = makeBoneMesh(0.009, pointerMat);
+    const pointerTip = makeJointSphere(0.020, pointerMat);
 
-      // Subtle standing weight shift
-      setJ('left_hip_pitch_joint', -0.06);
-      setJ('left_knee_joint', 0.12);
-      setJ('left_ankle_pitch_joint', -0.06);
-      setJ('right_hip_pitch_joint', -0.06);
-      setJ('right_knee_joint', 0.12);
-      setJ('right_ankle_pitch_joint', -0.06);
-      setJ('left_hip_roll_joint', 0.08);
-      setJ('right_hip_roll_joint', -0.08);
+    const joints = {
+      neck: makeJointSphere(0.032),
+      pelvis: makeJointSphere(0.038),
+      lSh: makeJointSphere(0.032),
+      lEl: makeJointSphere(0.027),
+      lWr: makeJointSphere(0.034, headMat),
+      rSh: makeJointSphere(0.032),
+      rEl: makeJointSphere(0.027),
+      rWr: makeJointSphere(0.034, headMat),
+      lHip: makeJointSphere(0.030),
+      lKnee: makeJointSphere(0.026),
+      rHip: makeJointSphere(0.030),
+      rKnee: makeJointSphere(0.026),
+    };
 
-      // Default open welcoming fingers
-      ['left_hand_index_0_joint','left_hand_middle_0_joint'].forEach(j => setJ(j, -0.18));
-      ['right_hand_index_0_joint','right_hand_middle_0_joint'].forEach(j => setJ(j, 0.18));
+    stickFigure.add(
+      torsoBone, shoulderBar, hipBar,
+      lUpperArm, lForearm, rUpperArm, rForearm,
+      lThigh, lShin, rThigh, rShin,
+      pointerStick, pointerTip,
+      ...Object.values(joints)
+    );
 
-      if (gesture === 'welcome') {
-        setJ('waist_yaw_joint', talk2 * 0.12);
-        setJ('waist_pitch_joint', 0.05);
-        setJ('left_shoulder_pitch_joint', -0.68 + talk * 0.10);
-        setJ('left_shoulder_roll_joint', 0.42 + talk2 * 0.08);
-        setJ('left_shoulder_yaw_joint', -0.25);
-        setJ('left_elbow_joint', -0.18 + talk * 0.12);
-        setJ('right_shoulder_pitch_joint', -0.68 - talk * 0.10);
-        setJ('right_shoulder_roll_joint', -0.42 - talk2 * 0.08);
-        setJ('right_shoulder_yaw_joint', 0.25);
-        setJ('right_elbow_joint', -0.18 - talk * 0.12);
-      } else if (gesture === 'pointLeft') {
-        // Lean slightly over left side of maquette, right arm reaches & points at cyan band!
-        setJ('waist_yaw_joint', -0.26 + talk2 * 0.06);
-        setJ('waist_pitch_joint', 0.18);
-        setJ('right_shoulder_pitch_joint', -1.05 + talk * 0.07);
-        setJ('right_shoulder_roll_joint', -0.28);
-        setJ('right_shoulder_yaw_joint', 0.18);
-        setJ('right_elbow_joint', 0.65 + talk * 0.08);
-        setJ('left_shoulder_pitch_joint', -0.45);
-        setJ('left_shoulder_roll_joint', 0.24);
-        setJ('left_elbow_joint', -0.25);
-      } else if (gesture === 'explainBoth') {
-        // Classic Jamy two-hand talking gesture above the board
-        setJ('waist_yaw_joint', talk2 * 0.14);
-        setJ('waist_pitch_joint', 0.14);
-        setJ('left_shoulder_pitch_joint', -0.82 + talk * 0.12);
-        setJ('left_shoulder_roll_joint', 0.28 + Math.abs(talk2) * 0.12);
-        setJ('left_shoulder_yaw_joint', -0.35);
-        setJ('left_elbow_joint', -0.38 + talk * 0.14);
-        setJ('right_shoulder_pitch_joint', -0.82 - talk * 0.12);
-        setJ('right_shoulder_roll_joint', -0.28 - Math.abs(talk2) * 0.12);
-        setJ('right_shoulder_yaw_joint', 0.35);
-        setJ('right_elbow_joint', -0.38 - talk * 0.14);
-      } else if (gesture === 'pointDown') {
-        // Lean forward pointing down at the Deep Sleep bottom band!
-        setJ('waist_yaw_joint', 0.06 + talk2 * 0.06);
-        setJ('waist_pitch_joint', 0.28);
-        setJ('right_shoulder_pitch_joint', -0.62 + talk * 0.06);
-        setJ('right_shoulder_roll_joint', -0.18);
-        setJ('right_elbow_joint', 0.72);
-        setJ('left_shoulder_pitch_joint', -0.70 - talk * 0.08);
-        setJ('left_shoulder_roll_joint', 0.35);
-        setJ('left_elbow_joint', -0.20);
-      } else if (gesture === 'excitedUp') {
-        // Excited REM peak explanation — both hands lifted higher!
-        setJ('waist_yaw_joint', 0.22 + talk2 * 0.08);
-        setJ('waist_pitch_joint', 0.04);
-        setJ('left_shoulder_pitch_joint', -1.25 + talk * 0.12);
-        setJ('left_shoulder_roll_joint', 0.45);
-        setJ('left_elbow_joint', -0.35 + talk * 0.10);
-        setJ('right_shoulder_pitch_joint', -1.15 - talk * 0.12);
-        setJ('right_shoulder_roll_joint', -0.38);
-        setJ('right_elbow_joint', -0.28 - talk * 0.10);
+    // Smoothly interpolated state for Stick Figure body & hands
+    const sfState = {
+      bodyX: 0.0,
+      leanZ: 0.0,
+      lHand: new THREE.Vector3(0.32, 1.05, 0.28),
+      rHand: new THREE.Vector3(-0.32, 1.05, 0.28),
+      lookAt: new THREE.Vector3(0.0, 1.25, 2.5),
+    };
+
+    function updateStickFigure(ch, bedPos, dt, t) {
+      const talk = Math.sin(t * 5.0);
+      const talk2 = Math.cos(t * 3.2);
+      const isPointRight = ch.mode === 'pointBedRight';
+      const isPointLeft = ch.mode === 'pointBedLeft';
+      const isPointing = isPointRight || isPointLeft;
+
+      // Stick figure steps smoothly behind the board to stay comfortably within reach of the bed!
+      let targetBodyX = 0.0;
+      let targetLeanZ = 0.02;
+      if (isPointRight) {
+        targetBodyX = Math.max(-0.55, Math.min(0.45, bedPos.x + 0.18));
+        targetLeanZ = 0.14;
+      } else if (isPointLeft) {
+        targetBodyX = Math.max(-0.45, Math.min(0.55, bedPos.x - 0.18));
+        targetLeanZ = 0.14;
+      }
+
+      const k = Math.min(1, dt * 4.5);
+      sfState.bodyX += (targetBodyX - sfState.bodyX) * k;
+      sfState.leanZ += (targetLeanZ - sfState.leanZ) * k;
+
+      const baseZ = 0.08;
+      const pelvisPos = new THREE.Vector3(sfState.bodyX, 0.78 + Math.sin(t * 2.4) * 0.008, baseZ);
+      const neckPos = new THREE.Vector3(sfState.bodyX, 1.28, baseZ + sfState.leanZ);
+      const headPos = new THREE.Vector3(sfState.bodyX, 1.44, baseZ + sfState.leanZ + 0.02);
+
+      // Shoulders (Character's Right = -X in viewer coords, Character's Left = +X in viewer coords!)
+      const rShPos = new THREE.Vector3(neckPos.x - 0.20, neckPos.y - 0.03, neckPos.z);
+      const lShPos = new THREE.Vector3(neckPos.x + 0.20, neckPos.y - 0.03, neckPos.z);
+      const rHipPos = new THREE.Vector3(pelvisPos.x - 0.11, pelvisPos.y, pelvisPos.z);
+      const lHipPos = new THREE.Vector3(pelvisPos.x + 0.11, pelvisPos.y, pelvisPos.z);
+
+      // Feet planted cleanly on floor
+      const rFootPos = new THREE.Vector3(rHipPos.x - 0.04, 0.02, baseZ + 0.04);
+      const lFootPos = new THREE.Vector3(lHipPos.x + 0.04, 0.02, baseZ + 0.04);
+
+      // Compute desired left & right hand world targets
+      let wantRHand = new THREE.Vector3(rShPos.x - 0.10, 1.06 + talk * 0.04, 0.36);
+      let wantLHand = new THREE.Vector3(lShPos.x + 0.10, 1.06 - talk * 0.04, 0.36);
+      let wantLook = new THREE.Vector3(camera.position.x * 0.4, 1.32, 2.5);
+
+      // Pointing exact spot right at the sliding bed!
+      const exactPointTarget = bedPos.clone().add(new THREE.Vector3(0, 0.01, 0.04));
+
+      if (ch.mode === 'welcome') {
+        wantRHand.set(rShPos.x - 0.18, 1.12 + talk * 0.05, 0.34);
+        wantLHand.set(lShPos.x + 0.18, 1.12 - talk * 0.05, 0.34);
+      } else if (isPointRight) {
+        // Right hand aims right above the board edge toward exactPointTarget; pointer wand touches exactPointTarget!
+        const dirToBed = new THREE.Vector3().subVectors(exactPointTarget, rShPos).normalize();
+        wantRHand.copy(rShPos).addScaledVector(dirToBed, 0.42);
+        wantRHand.y = Math.max(BOARD_Y + BOARD_H/2 + 0.08, wantRHand.y); // Stay cleanly above desk edge!
+        wantLHand.set(lShPos.x + 0.08, 1.05 + talk * 0.04, 0.30);
+        // Glance between target and audience
+        wantLook.copy(exactPointTarget).lerp(new THREE.Vector3(0, 1.30, 2.5), 0.35 + 0.25 * Math.sin(t * 1.4));
+      } else if (isPointLeft) {
+        const dirToBed = new THREE.Vector3().subVectors(exactPointTarget, lShPos).normalize();
+        wantLHand.copy(lShPos).addScaledVector(dirToBed, 0.42);
+        wantLHand.y = Math.max(BOARD_Y + BOARD_H/2 + 0.08, wantLHand.y);
+        wantRHand.set(rShPos.x - 0.08, 1.05 - talk * 0.04, 0.30);
+        wantLook.copy(exactPointTarget).lerp(new THREE.Vector3(0, 1.30, 2.5), 0.35 + 0.25 * Math.sin(t * 1.4));
+      } else if (ch.mode === 'summary') {
+        wantRHand.set(rShPos.x - 0.26, 1.24 + talk * 0.05, 0.32);
+        wantLHand.set(lShPos.x + 0.26, 1.24 - talk * 0.05, 0.32);
+      }
+
+      sfState.rHand.lerp(wantRHand, Math.min(1, dt * 7.0));
+      sfState.lHand.lerp(wantLHand, Math.min(1, dt * 7.0));
+      sfState.lookAt.lerp(wantLook, Math.min(1, dt * 5.0));
+
+      // Solve exact 2-Bone IK for both arms & both legs!
+      const rArmIK = solveTwoBoneIK(rShPos, sfState.rHand, 0.27, 0.26, new THREE.Vector3(-0.7, -0.6, -0.3));
+      const lArmIK = solveTwoBoneIK(lShPos, sfState.lHand, 0.27, 0.26, new THREE.Vector3( 0.7, -0.6, -0.3));
+      const rLegIK = solveTwoBoneIK(rHipPos, rFootPos, 0.40, 0.39, new THREE.Vector3(-0.1, 0.0, 1.0));
+      const lLegIK = solveTwoBoneIK(lHipPos, lFootPos, 0.40, 0.39, new THREE.Vector3( 0.1, 0.0, 1.0));
+
+      // Update Head & Torso meshes
+      headGroup.position.copy(headPos);
+      headGroup.lookAt(sfState.lookAt);
+
+      placeBoneBetween(torsoBone, pelvisPos, neckPos);
+      placeBoneBetween(shoulderBar, rShPos, lShPos);
+      placeBoneBetween(hipBar, rHipPos, lHipPos);
+      placeBoneBetween(rUpperArm, rShPos, rArmIK.elbowPos);
+      placeBoneBetween(rForearm, rArmIK.elbowPos, rArmIK.wristPos);
+      placeBoneBetween(lUpperArm, lShPos, lArmIK.elbowPos);
+      placeBoneBetween(lForearm, lArmIK.elbowPos, lArmIK.wristPos);
+      placeBoneBetween(rThigh, rHipPos, rLegIK.elbowPos);
+      placeBoneBetween(rShin, rLegIK.elbowPos, rLegIK.wristPos);
+      placeBoneBetween(lThigh, lHipPos, lLegIK.elbowPos);
+      placeBoneBetween(lShin, lLegIK.elbowPos, lLegIK.wristPos);
+
+      joints.neck.position.copy(neckPos);
+      joints.pelvis.position.copy(pelvisPos);
+      joints.rSh.position.copy(rShPos);
+      joints.rEl.position.copy(rArmIK.elbowPos);
+      joints.rWr.position.copy(rArmIK.wristPos);
+      joints.lSh.position.copy(lShPos);
+      joints.lEl.position.copy(lArmIK.elbowPos);
+      joints.lWr.position.copy(lArmIK.wristPos);
+      joints.rHip.position.copy(rHipPos);
+      joints.rKnee.position.copy(rLegIK.elbowPos);
+      joints.lHip.position.copy(lHipPos);
+      joints.lKnee.position.copy(lLegIK.elbowPos);
+
+      // Laser-accurate Presenter Pointer Stick + Target Halo!
+      if (isPointing) {
+        const handOrigin = isPointRight ? rArmIK.wristPos : lArmIK.wristPos;
+        placeBoneBetween(pointerStick, handOrigin, exactPointTarget);
+        pointerTip.position.copy(exactPointTarget);
+        pointerStick.visible = true;
+        pointerTip.visible = true;
+
+        pointerHalo.visible = true;
+        pointerHalo.position.copy(bedPos).add(new THREE.Vector3(0, 0, 0.035));
+        const pulse = 1.0 + Math.sin(t * 6.0) * 0.14;
+        pointerHalo.scale.setScalar(pulse);
       } else {
-        // Summary: wide open arms presenting entire cycle
-        setJ('waist_yaw_joint', talk2 * 0.16);
-        setJ('waist_pitch_joint', 0.08);
-        setJ('left_shoulder_pitch_joint', -0.85 + talk * 0.08);
-        setJ('left_shoulder_roll_joint', 0.68 + talk2 * 0.06);
-        setJ('left_elbow_joint', 0.35);
-        setJ('right_shoulder_pitch_joint', -0.85 - talk * 0.08);
-        setJ('right_shoulder_roll_joint', -0.68 - talk2 * 0.06);
-        setJ('right_elbow_joint', 0.35);
+        pointerStick.visible = false;
+        pointerTip.visible = false;
+        pointerHalo.visible = false;
       }
     }
 
     // =========================================================================
-    // 6. CHAPTER PLAYBACK & CAMERA DIRECTOR
+    // 5. CHAPTER PLAYBACK & CAMERA DIRECTOR
     // =========================================================================
     let currentChapter = 0;
     let isPlaying = true;
-    let camMode = 'auto'; // 'auto' | 'presenter' | 'board' | 'free'
+    let camMode = 'auto';
     let chapterElapsed = 0;
     let currentBedProgress = CHAPTERS[0].bedProgress;
-    const CHAPTER_DURATION = 5.5; // seconds per chapter when auto-playing
+    const CHAPTER_DURATION = 5.5;
 
     const desiredCamPos = new THREE.Vector3(...CHAPTERS[0].cam.pos);
     const desiredCamTarget = new THREE.Vector3(...CHAPTERS[0].cam.target);
@@ -624,11 +712,11 @@
         desiredCamPos.set(...ch.cam.pos);
         desiredCamTarget.set(...ch.cam.target);
       } else if (camMode === 'presenter') {
-        desiredCamPos.set(0.0, 1.24, 2.55);
-        desiredCamTarget.set(0.0, 0.88, 0.15);
+        desiredCamPos.set(0.0, 1.32, 2.75);
+        desiredCamTarget.set(0.0, 0.84, 0.25);
       } else if (camMode === 'board') {
-        desiredCamPos.set(0.0, 0.68, 1.98);
-        desiredCamTarget.set(0.0, 0.46, 0.56);
+        desiredCamPos.set(0.0, 0.72, 2.05);
+        desiredCamTarget.set(0.0, 0.50, 0.54);
       }
       document.getElementById('btnCamAuto').classList.toggle('active', camMode === 'auto');
       document.getElementById('btnCamPresenter').classList.toggle('active', camMode === 'presenter');
@@ -657,11 +745,7 @@
     document.getElementById('btnCamPresenter').onclick = () => { camMode = 'presenter'; updateCamPreset(); };
     document.getElementById('btnCamBoard').onclick = () => { camMode = 'board'; updateCamPreset(); };
 
-    // If user drags camera manually, switch to free orbit so we don't fight the user
-    controls.addEventListener('start', () => {
-      camMode = 'free';
-      updateCamPreset();
-    });
+    controls.addEventListener('start', () => { camMode = 'free'; updateCamPreset(); });
 
     window.addEventListener('resize', () => {
       camera.aspect = wrap.clientWidth / wrap.clientHeight;
@@ -669,7 +753,7 @@
       renderer.setSize(wrap.clientWidth, wrap.clientHeight);
     });
 
-    // Boot
+    // Boot cleanly at Chapter 2 (pointing right at the bed!) or Chapter 1
     selectChapter(0);
     const clock = new THREE.Clock();
     (function animate() {
@@ -679,20 +763,16 @@
 
       if (isPlaying) {
         chapterElapsed += dt;
-        if (chapterElapsed >= CHAPTER_DURATION) {
-          selectChapter(currentChapter + 1);
-        }
+        if (chapterElapsed >= CHAPTER_DURATION) selectChapter(currentChapter + 1);
       }
 
       const ch = CHAPTERS[currentChapter];
-      // Smoothly glide the miniature 3D bed along the red sleep-cycle rail
-      currentBedProgress += (ch.bedProgress - currentBedProgress) * Math.min(1, dt * 2.5);
-      bedCarriage.position.copy(sampleBedPos(currentBedProgress));
+      currentBedProgress += (ch.bedProgress - currentBedProgress) * Math.min(1, dt * 2.8);
+      const bedPos = sampleBedPos(currentBedProgress);
+      bedCarriage.position.copy(bedPos);
 
-      // Animate G1 presenter gestures
-      if (g1Robot) applyPresenterGesture(g1Robot, ch.gesture, t);
+      updateStickFigure(ch, bedPos, dt, t);
 
-      // Smooth cinematic camera transitions
       if (camMode !== 'free') {
         camera.position.lerp(desiredCamPos, Math.min(1, dt * 3.2));
         controls.target.lerp(desiredCamTarget, Math.min(1, dt * 3.5));
