@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Người Que 3D Explainer — Hệ Mặt Trời & Dải Ngân Hà (Zero Clipping)</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./node_modules/three/build/three.module.js",
+      "three/": "./node_modules/three/",
+      "three/addons/": "./node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0f141e;
+      --panel: #161e2e;
+      --panel-2: #1f2a40;
+      --border: #2e3d59;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --yellow: #facc15;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    body { display: flex; flex-direction: column; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--border); z-index: 15;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .tv-badge {
+      background: linear-gradient(135deg, #facc15, #f59e0b); color: #111827;
+      font-weight: 800; font-size: 11px; padding: 4px 9px; border-radius: 6px; letter-spacing: 0.4px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; }
+    .brand p { font-size: 11px; color: var(--muted); }
+    .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      cursor: pointer; text-decoration: none; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--cyan); color: #fff; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    #stageWrap { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+    #stageWrap canvas { width: 100%; height: 100%; display: block; }
+
+    .caption-banner {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.94); color: #0f172a;
+      padding: 5px 15px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.32);
+      text-align: center; pointer-events: none; z-index: 10; max-width: 90%;
+    }
+    .caption-banner .q { font-size: 13px; font-weight: 800; }
+    .caption-banner .sub { font-size: 10.5px; font-weight: 600; color: #475569; }
+
+    .presenter-dock {
+      position: absolute; bottom: 10px; left: 14px; right: 14px; z-index: 10;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .subtitle-box {
+      align-self: center; max-width: 800px; width: 100%;
+      background: rgba(15, 20, 30, 0.88); border: 1px solid rgba(250, 204, 21, 0.45);
+      backdrop-filter: blur(8px); border-radius: 10px; padding: 8px 14px;
+      pointer-events: auto; box-shadow: 0 8px 22px rgba(0,0,0,0.42);
+    }
+    .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+    .step-pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px;
+      background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+    .sub-text { font-size: 12.8px; line-height: 1.42; color: #f8fafc; }
+
+    .controls-row {
+      align-self: center; max-width: 800px; width: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: rgba(22, 30, 46, 0.90); border: 1px solid var(--border);
+      backdrop-filter: blur(8px); border-radius: 9px; padding: 6px 10px; pointer-events: auto;
+    }
+    .step-dots { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .dot-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .dot-btn.active { background: #facc15; color: #111827; border-color: #fde047; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="tv-badge">SCIENCE LAB · TẬP 2</div>
+      <div>
+        <h1>Người Que 3D — Hệ Mặt Trời, Dải Ngân Hà & Nhóm Thiên Hà</h1>
+        <p>Phong cách C'est pas sorcier (@tiacapte) · Có ràng buộc chống xuyên vật thể & bàn mô hình</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="btnCamAuto" class="btn active">🎥 Đạo diễn</button>
+      <button id="btnCamWide" class="btn">🌌 Toàn cảnh 3 mô hình</button>
+      <a href="./explainer.html" class="btn">← Tập 1: Giấc Ngủ</a>
+      <a href="./index.html" class="btn">3D Viewer</a>
+    </div>
+  </header>
+
+  <main id="stageWrap">
+    <div class="caption-banner">
+      <div class="q">Từ Trái Đất đến Dải Ngân Hà & Nhóm Thiên Hà Địa Phương</div>
+      <div class="sub">Người que 3D chỉ tay chính xác (2-Bone IK + Collision Avoidance)</div>
+    </div>
+
+    <div class="presenter-dock">
+      <div class="subtitle-box">
+        <div class="sub-head">
+          <span id="stepBadge" class="step-pill">Phần 1 / 6</span>
+          <span id="stageMetric" style="font-family:ui-monospace,monospace; font-size:11px; color:var(--cyan);">Hệ Mặt Trời</span>
+        </div>
+        <div id="subText" class="sub-text"></div>
+      </div>
+
+      <div class="controls-row">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btnPrev" class="btn">◀ Trước</button>
+          <button id="btnPlay" class="btn active">⏸ Đang diễn</button>
+          <button id="btnNext" class="btn">Tiếp ▶</button>
+        </div>
+        <div id="stepDots" class="step-dots"></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. STUDIO GEOMETRY CONSTANTS (STRICT COLLISION-FREE SEPARATION!)
+    // =========================================================================
+    const DESK_TOP = 0.78;
+    const DESK_Z_BACK = 0.24;
+    const DESK_Z_FRONT = 0.88;
+    const DESK_Z_CENTER = (DESK_Z_BACK + DESK_Z_FRONT) * 0.5; // 0.56
+    const PRESENTER_Z = -0.10; // 34cm clear gap behind desk back edge — zero body/desk clipping!
+
+    // Prop coordinates (spaced cleanly along X so zero props overlap each other!)
+    const POS_SUN     = new THREE.Vector3(-1.62, DESK_TOP + 0.27, 0.56);
+    const POS_EARTH   = new THREE.Vector3(-1.24, DESK_TOP + 0.14, 0.56);
+    const POS_JUPITER = new THREE.Vector3(-0.96, DESK_TOP + 0.19, 0.56);
+    const POS_SATURN  = new THREE.Vector3(-0.56, DESK_TOP + 0.19, 0.56);
+    const POS_GALAXY  = new THREE.Vector3( 0.18, DESK_TOP + 0.03, 0.56);
+    const POS_OUR_DOT = new THREE.Vector3( 0.36, DESK_TOP + 0.055, 0.65); // Solar System dot on Milky Way outskirts!
+    const POS_BOX     = new THREE.Vector3( 1.26, DESK_TOP + 0.24, 0.56);
+
+    // Collision obstacles (spheres/boxes that hands & elbows MUST stay outside of!)
+    const SPHERE_OBSTACLES = [
+      { pos: POS_SUN,     r: 0.26 },
+      { pos: POS_EARTH,   r: 0.08 },
+      { pos: POS_JUPITER, r: 0.13 },
+      { pos: POS_SATURN,  r: 0.19 }, // includes ring radius!
+    ];
+    const BOX_OBSTACLE = {
+      minX: POS_BOX.x - 0.38, maxX: POS_BOX.x + 0.38,
+      minY: DESK_TOP,         maxY: DESK_TOP + 0.50,
+      minZ: POS_BOX.z - 0.26, maxZ: POS_BOX.z + 0.26
+    };
+
+    // =========================================================================
+    // 2. 6 SCRIPTED CHAPTERS MATCHING TIKTOK @tiacapte
+    // =========================================================================
+    const CHAPTERS = [
+      {
+        id: 0, short: '1. Trái Đất', badge: 'Phần 1 / 6 · Hệ Mặt Trời',
+        metric: 'Trái Đất & Các Hành Tinh',
+        text: 'Trái Đất của chúng ta không hề đơn độc — nó nằm trong Hệ Mặt Trời cùng Sao Mộc khổng lồ và Sao Thổ có vành đai tuyệt đẹp, tất cả đều quay quanh một ngôi sao duy nhất.',
+        bodyX: -1.05,
+        handMode: 'right',
+        // Point cleanly at top-back surface of Earth (no clipping!)
+        target: new THREE.Vector3(POS_EARTH.x, POS_EARTH.y + 0.075, POS_EARTH.z - 0.02),
+        cam: { pos: [-1.05, 1.38, 2.38], target: [-1.08, 1.02, 0.32] }
+      },
+      {
+        id: 1, short: '2. Mặt Trời', badge: 'Phần 2 / 6 · Ngôi Sao Trung Tâm',
+        metric: 'Mặt Trời · 1 trong hàng trăm tỷ ngôi sao',
+        text: 'Đó chính là Mặt Trời! Nhìn thì khổng lồ so với các hành tinh bên cạnh, nhưng thực chất Mặt Trời chỉ là một ngôi sao bình thường nằm trong một tập hợp lớn hơn rất nhiều.',
+        bodyX: -1.18,
+        handMode: 'right',
+        // Stop pointer cleanly OUTSIDE the Sun's glowing surface (radius 0.22 + margin!)
+        target: new THREE.Vector3(POS_SUN.x + 0.21, POS_SUN.y + 0.12, POS_SUN.z - 0.05),
+        cam: { pos: [-1.22, 1.40, 2.45], target: [-1.25, 1.04, 0.30] }
+      },
+      {
+        id: 2, short: '3. Dải Ngân Hà', badge: 'Phần 3 / 6 · Dải Ngân Hà (Milky Way)',
+        metric: 'Hơn 200 tỷ ngôi sao · Đĩa xoắn ốc',
+        text: 'Tập hợp khổng lồ đó chính là một Thiên Hà — và thiên hà của chúng ta tên là Dải Ngân Hà! Nhìn đĩa xoắn ốc trên bàn này: nó chứa từ 200 đến 400 tỷ ngôi sao xoay quanh tâm.',
+        bodyX: 0.18,
+        handMode: 'both',
+        target: new THREE.Vector3(POS_GALAXY.x, POS_GALAXY.y + 0.06, POS_GALAXY.z),
+        cam: { pos: [0.18, 1.42, 2.48], target: [0.18, 1.02, 0.32] }
+      },
+      {
+        id: 3, short: '4. Vị trí ta', badge: 'Phần 4 / 6 · Ngoại Ô Dải Ngân Hà',
+        metric: 'Cách tâm thiên hà ~26.000 năm ánh sáng',
+        text: 'Bạn có thấy chấm sáng vàng nhỏ xíu ngay đầu que chỉ không? Toàn bộ Hệ Mặt Trời của chúng ta nằm ở tận vùng ngoại ô xa xôi này của Dải Ngân Hà chứ không hề ở trung tâm!',
+        bodyX: 0.14,
+        handMode: 'left',
+        // Point directly onto the glowing Solar System dot on the spiral arm!
+        target: new THREE.Vector3(POS_OUR_DOT.x, POS_OUR_DOT.y + 0.025, POS_OUR_DOT.z),
+        cam: { pos: [0.24, 1.38, 2.22], target: [0.24, 0.98, 0.42] }
+      },
+      {
+        id: 4, short: '5. Nhóm Địa Phương', badge: 'Phần 5 / 6 · Nhóm Thiên Hà Địa Phương',
+        metric: 'Hộp không gian · ~30 thiên hà láng giềng',
+        text: 'Và Dải Ngân Hà cũng không hề cô đơn! Hãy nhìn vào chiếc hộp không gian màu đen bên phải này: thiên hà của chúng ta nằm trong "Nhóm Địa Phương" gồm khoảng 30 thiên hà khác nhau.',
+        bodyX: 0.92,
+        handMode: 'left',
+        // Point cleanly at the top-front opening edge of the black space box (zero wall clipping!)
+        target: new THREE.Vector3(POS_BOX.x - 0.12, POS_BOX.y + 0.25, POS_BOX.z + 0.10),
+        cam: { pos: [1.05, 1.40, 2.46], target: [1.08, 1.02, 0.34] }
+      },
+      {
+        id: 5, short: '6. Toàn cảnh', badge: 'Phần 6 / 6 · Thang Đo Vũ Trụ',
+        metric: 'Hành tinh → Dải Ngân Hà → Nhóm Thiên Hà',
+        text: 'Chỉ trên một chiếc bàn dài, chúng ta đã đi từ Trái Đất, qua Mặt Trời, ra tới Dải Ngân Hà hàng trăm tỷ sao, rồi thu gọn cả thiên hà vào trong Nhóm Địa Phương rộng hàng triệu năm ánh sáng!',
+        bodyX: 0.0,
+        handMode: 'welcome',
+        target: new THREE.Vector3(0.0, 1.05, 0.56),
+        cam: { pos: [0.0, 1.58, 3.65], target: [0.0, 0.98, 0.30] }
+      }
+    ];
+
+    // =========================================================================
+    // 3. THREE.JS STUDIO SCENE
+    // =========================================================================
+    const wrap = document.getElementById('stageWrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x161d2b);
+
+    const camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 45);
+    camera.position.set(-1.05, 1.38, 2.38);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(-1.08, 1.02, 0.32);
+
+    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.25));
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.0);
+    keyLight.position.set(2.5, 5.0, 4.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.9);
+    fillLight.position.set(-3.5, 2.8, 2.5);
+    scene.add(fillLight);
+
+    // Warm Floor & Science Truck Back Wall
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 12),
+      new THREE.MeshStandardMaterial({ color: 0xc9a87c, roughness: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 3.8),
+      new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.7, metalness: 0.12 })
+    );
+    backWall.position.set(0, 1.9, -1.15);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.15 });
+    [-2.4, -1.2, 0.0, 1.2, 2.4].forEach(x => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.6, 0.08), yellowMat);
+      beam.position.set(x, 1.8, -1.08);
+      scene.add(beam);
+    });
+
+    // Long Wooden Science Desk (y = 0 .. DESK_TOP, z = DESK_Z_BACK .. DESK_Z_FRONT)
+    const deskTopMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.06, DESK_Z_FRONT - DESK_Z_BACK),
+      new THREE.MeshStandardMaterial({ color: 0xd9a86c, roughness: 0.65 })
+    );
+    deskTopMesh.position.set(0, DESK_TOP - 0.03, DESK_Z_CENTER);
+    deskTopMesh.castShadow = true;
+    deskTopMesh.receiveShadow = true;
+    scene.add(deskTopMesh);
+
+    const deskApron = new THREE.Mesh(
+      new THREE.BoxGeometry(4.0, DESK_TOP - 0.06, DESK_Z_FRONT - DESK_Z_BACK - 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
+    );
+    deskApron.position.set(0, (DESK_TOP - 0.06) / 2, DESK_Z_CENTER);
+    deskApron.receiveShadow = true;
+    scene.add(deskApron);
+
+    // =========================================================================
+    // 4. THREE PHYSICAL TABLETOP MODELS (ALL SEATED FLUSH ON DESK_TOP)
+    // =========================================================================
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.6 });
+    function addPlanetStand(pos, radius) {
+      const rodH = (pos.y - radius) - DESK_TOP;
+      if (rodH > 0.01) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, rodH, 10), standMat);
+        rod.position.set(pos.x, DESK_TOP + rodH / 2, pos.z);
+        scene.add(rod);
+      }
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.016, 16), standMat);
+      base.position.set(pos.x, DESK_TOP + 0.008, pos.z);
+      scene.add(base);
+    }
+
+    // --- Model 1: Solar System (Left side of desk) ---
+    // Glowing Sun
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 28, 20),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.9, roughness: 0.4 })
+    );
+    sunMesh.position.copy(POS_SUN);
+    sunMesh.castShadow = true;
+    scene.add(sunMesh);
+    addPlanetStand(POS_SUN, 0.22);
+
+    // Earth (Blue + green continents)
+    const earthMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 20, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.4, metalness: 0.1 })
+    );
+    earthMesh.position.copy(POS_EARTH);
+    earthMesh.castShadow = true;
+    scene.add(earthMesh);
+    addPlanetStand(POS_EARTH, 0.055);
+
+    // Jupiter (Striped canvas texture!)
+    function makeJupiterTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      const cols = ['#d97706','#fde68a','#b45309','#fef3c7','#c2410c','#f59e0b','#9a3412','#fde68a'];
+      cols.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, i * 16, 256, 16); });
+      return new THREE.CanvasTexture(c);
+    }
+    const jupiterMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 24, 18),
+      new THREE.MeshStandardMaterial({ map: makeJupiterTex(), roughness: 0.45 })
+    );
+    jupiterMesh.position.copy(POS_JUPITER);
+    jupiterMesh.castShadow = true;
+    scene.add(jupiterMesh);
+    addPlanetStand(POS_JUPITER, 0.115);
+
+    // Saturn + Tilted Ring!
+    const saturnGroup = new THREE.Group();
+    saturnGroup.position.copy(POS_SATURN);
+    const saturnBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 22, 16),
+      new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45 })
+    );
+    saturnBody.castShadow = true;
+    const saturnRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.125, 0.185, 36),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, side: THREE.DoubleSide, roughness: 0.5, transparent: true, opacity: 0.88 })
+    );
+    saturnRing.rotation.x = Math.PI / 2 - 0.35;
+    saturnGroup.add(saturnBody, saturnRing);
+    scene.add(saturnGroup);
+    addPlanetStand(POS_SATURN, 0.095);
+
+    // --- Model 2: Milky Way Spiral Galaxy Disk (Center of desk) ---
+    function makeGalaxyTex() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 512);
+      const grad = ctx.createRadialGradient(256, 256, 8, 256, 256, 245);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.18, '#e2e8f0');
+      grad.addColorStop(0.55, '#64748b');
+      grad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(256, 256, 245, 0, Math.PI * 2); ctx.fill();
+
+      // 4 glowing spiral arms
+      for (let arm = 0; arm < 4; arm++) {
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        for (let a = 0; a < 4.2; a += 0.08) {
+          const r = 18 + a * 52;
+          const th = a + arm * (Math.PI / 2);
+          const x = 256 + Math.cos(th) * r;
+          const y = 256 + Math.sin(th) * r;
+          if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+    const galaxyDisk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.33, 0.025, 36),
+      [
+        new THREE.MeshStandardMaterial({ color: 0x334155 }),
+        new THREE.MeshStandardMaterial({ map: makeGalaxyTex(), roughness: 0.4 }),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      ]
+    );
+    galaxyDisk.position.set(POS_GALAXY.x, DESK_TOP + 0.013, POS_GALAXY.z);
+    galaxyDisk.receiveShadow = true;
+    scene.add(galaxyDisk);
+
+    // Glowing Solar System marker dot on Milky Way outskirts!
+    const ourDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.018, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 1.5 })
+    );
+    ourDot.position.copy(POS_OUR_DOT);
+    scene.add(ourDot);
+
+    // --- Model 3: Local Group Black 3-Wall Space Box (~30 Galaxies Inside!) ---
+    const boxGroup = new THREE.Group();
+    boxGroup.position.set(POS_BOX.x, DESK_TOP, POS_BOX.z);
+    const blackWallMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.85 });
+    const bw = 0.68, bh = 0.46, bd = 0.42, bt = 0.02;
+    const bFloor = new THREE.Mesh(new THREE.BoxGeometry(bw, bt, bd), blackWallMat);
+    bFloor.position.set(0, bt / 2, 0);
+    const bBack = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bt), blackWallMat);
+    bBack.position.set(0, bh / 2, -bd / 2 + bt / 2);
+    const bLeft = new THREE.Mesh(new THREE.BoxGeometry(bt, bh, bd), blackWallMat);
+    bLeft.position.set(-bw / 2 + bt / 2, bh / 2, 0);
+    const bRight = new THREE.Mesh(new THREE.BoxGeometry(bt, bh, bd), blackWallMat);
+    bRight.position.set(bw / 2 - bt / 2, bh / 2, 0);
+    boxGroup.add(bFloor, bBack, bLeft, bRight);
+
+    // 30 tiny glowing galaxies suspended cleanly INSIDE the box!
+    const miniGalMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+    const bigGalMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let i = 0; i < 30; i++) {
+      // Deterministic pseudo-random distribution inside box bounds
+      const sx = Math.sin(i * 12.9898) * 43758.5453;
+      const sy = Math.sin(i * 78.233) * 23421.631;
+      const sz = Math.sin(i * 39.425) * 19283.123;
+      const fx = (sx - Math.floor(sx)) - 0.5;
+      const fy = (sy - Math.floor(sy));
+      const fz = (sz - Math.floor(sz)) - 0.5;
+      const isMajor = (i === 0 || i === 1);
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(isMajor ? 0.042 : 0.016, isMajor ? 0.042 : 0.016, 0.005, 12),
+        isMajor ? bigGalMat : miniGalMat
+      );
+      disc.position.set(fx * (bw - 0.14), 0.08 + fy * (bh - 0.16), fz * (bd - 0.14));
+      disc.rotation.set(fx * 1.4, fz * 2.0, fy * 1.2);
+      boxGroup.add(disc);
+    }
+    scene.add(boxGroup);
+
+    // Target Highlight Halo
+    const pointerHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.055, 0.007, 12, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    pointerHalo.visible = false;
+    scene.add(pointerHalo);
+
+    // =========================================================================
+    // 5. 3D ARTICULATED STICK FIGURE + 2-BONE IK + COLLISION AVOIDANCE
+    // =========================================================================
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.2 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.05 });
+    const jointMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.3 });
+    const pointerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.45 });
+    const glassesMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.6 });
+
+    const makeBone = (r, m = stickMat) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), m); o.castShadow = true; return o; };
+    const makeBall = (r, m = jointMat) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), m); o.castShadow = true; return o; };
+    const UP = new THREE.Vector3(0, 1, 0);
+    function placeBone(mesh, a, b) {
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length();
+      mesh.position.copy(a).addScaledVector(dir, 0.5);
+      mesh.scale.set(1, Math.max(0.001, len), 1);
+      if (len > 1e-5) mesh.quaternion.setFromUnitVectors(UP, dir.normalize());
+    }
+
+    // Strict Obstacle Clearance Clamp (ZERO DESK, PLANET, OR BOX CLIPPING!)
+    function avoidObstacles(p, margin = 0.055) {
+      const out = p.clone();
+      // 1. Never dip into or below the desk when forward of desk back edge!
+      if (out.z > DESK_Z_BACK - margin) {
+        out.y = Math.max(out.y, DESK_TOP + margin + 0.04);
+      }
+      // 2. Push outside every planet bounding sphere
+      for (const obs of SPHERE_OBSTACLES) {
+        const diff = new THREE.Vector3().subVectors(out, obs.pos);
+        const minR = obs.r + margin;
+        const d = diff.length();
+        if (d < minR) {
+          if (d < 1e-4) diff.set(0, 1, 0);
+          else diff.divideScalar(d);
+          out.copy(obs.pos).addScaledVector(diff, minR);
+        }
+      }
+      // 3. Push outside the black Space Box AABB (keep hand above or behind it!)
+      if (
+        out.x > BOX_OBSTACLE.minX - margin && out.x < BOX_OBSTACLE.maxX + margin &&
+        out.z > BOX_OBSTACLE.minZ - margin && out.z < BOX_OBSTACLE.maxZ + margin &&
+        out.y < BOX_OBSTACLE.maxY + margin
+      ) {
+        out.y = BOX_OBSTACLE.maxY + margin;
+      }
+      return out;
+    }
+
+    function solveTwoBoneIK(rootPos, targetPos, L1, L2, poleDir) {
+      const toT = new THREE.Vector3().subVectors(targetPos, rootPos);
+      const distRaw = toT.length();
+      const d = Math.max(Math.abs(L1 - L2) + 0.02, Math.min((L1 + L2) * 0.99, distRaw));
+      const dir = distRaw > 1e-5 ? toT.clone().divideScalar(distRaw) : new THREE.Vector3(0, -1, 0);
+      const cosA = Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2) / (2 * L1 * d)));
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA*cosA));
+      const bend = poleDir.clone().addScaledVector(dir, -poleDir.dot(dir));
+      if (bend.lengthSq() < 1e-5) bend.set(0, -1, 0);
+      bend.normalize();
+      const elbowPos = rootPos.clone().addScaledVector(dir, L1 * cosA).addScaledVector(bend, L1 * sinA);
+      const wristPos = rootPos.clone().addScaledVector(dir, d);
+      return { elbowPos, wristPos };
+    }
+
+    const sfGroup = new THREE.Group();
+    scene.add(sfGroup);
+
+    const headGroup = new THREE.Group();
+    headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 18), headMat));
+    [-0.048, 0.048].forEach(ex => {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.006, 10, 22), glassesMat);
+      rim.position.set(ex, 0.015, 0.125); headGroup.add(rim);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), glassesMat);
+      eye.position.set(ex, 0.015, 0.122); headGroup.add(eye);
+    });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.007, 0.007), glassesMat);
+    bridge.position.set(0, 0.02, 0.128); headGroup.add(bridge);
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 8, 16, Math.PI), glassesMat);
+    smile.rotation.z = Math.PI; smile.position.set(0, -0.032, 0.124); headGroup.add(smile);
+    sfGroup.add(headGroup);
+
+    const bones = {
+      torso: makeBone(0.036), shBar: makeBone(0.026), hipBar: makeBone(0.026),
+      lUA: makeBone(0.024), lFA: makeBone(0.021), rUA: makeBone(0.024), rFA: makeBone(0.021),
+      lTh: makeBone(0.028), lSh: makeBone(0.024), rTh: makeBone(0.028), rSh: makeBone(0.024),
+      wand: makeBone(0.0085, pointerMat)
+    };
+    const ptsMesh = {
+      neck: makeBall(0.032), pelvis: makeBall(0.038),
+      lSh: makeBall(0.032), lEl: makeBall(0.027), lWr: makeBall(0.034, headMat),
+      rSh: makeBall(0.032), rEl: makeBall(0.027), rWr: makeBall(0.034, headMat),
+      lHip: makeBall(0.030), lKn: makeBall(0.026), rHip: makeBall(0.030), rKn: makeBall(0.026),
+      tip: makeBall(0.018, pointerMat)
+    };
+    sfGroup.add(...Object.values(bones), ...Object.values(ptsMesh));
+
+    const sf = {
+      bodyX: CHAPTERS[0].bodyX,
+      lHand: new THREE.Vector3(-0.75, 1.15, 0.15),
+      rHand: new THREE.Vector3(-1.35, 1.15, 0.15),
+      lookAt: new THREE.Vector3(-1.0, 1.25, 2.4)
+    };
+
+    function updateStickFigure(ch, dt, t) {
+      const talk = Math.sin(t * 4.8);
+      sf.bodyX += (ch.bodyX - sf.bodyX) * Math.min(1, dt * 3.8);
+
+      const pelvis = new THREE.Vector3(sf.bodyX, 0.80 + Math.sin(t * 2.2) * 0.007, PRESENTER_Z);
+      const neck   = new THREE.Vector3(sf.bodyX, 1.32, PRESENTER_Z + 0.04);
+      const head   = new THREE.Vector3(sf.bodyX, 1.48, PRESENTER_Z + 0.06);
+
+      const rSh = new THREE.Vector3(neck.x - 0.20, neck.y - 0.03, neck.z);
+      const lSh = new THREE.Vector3(neck.x + 0.20, neck.y - 0.03, neck.z);
+      const rHip = new THREE.Vector3(pelvis.x - 0.11, pelvis.y, pelvis.z);
+      const lHip = new THREE.Vector3(pelvis.x + 0.11, pelvis.y, pelvis.z);
+      const rFoot = new THREE.Vector3(rHip.x - 0.04, 0.02, PRESENTER_Z + 0.03);
+      const lFoot = new THREE.Vector3(lHip.x + 0.04, 0.02, PRESENTER_Z + 0.03);
+
+      let wantR = new THREE.Vector3(rSh.x - 0.14, 1.10 + talk * 0.04, 0.14);
+      let wantL = new THREE.Vector3(lSh.x + 0.14, 1.10 - talk * 0.04, 0.14);
+      let wantLook = new THREE.Vector3(sf.bodyX, 1.30, 2.5);
+
+      const isPointing = (ch.handMode === 'right' || ch.handMode === 'left');
+      if (ch.handMode === 'right') {
+        const dir = new THREE.Vector3().subVectors(ch.target, rSh).normalize();
+        wantR = avoidObstacles(rSh.clone().addScaledVector(dir, 0.42));
+        wantL = avoidObstacles(new THREE.Vector3(lSh.x + 0.10, 1.08 + talk * 0.04, 0.12));
+        wantLook = ch.target.clone().lerp(new THREE.Vector3(sf.bodyX, 1.35, 2.5), 0.42 + 0.25 * Math.sin(t * 1.4));
+      } else if (ch.handMode === 'left') {
+        const dir = new THREE.Vector3().subVectors(ch.target, lSh).normalize();
+        wantL = avoidObstacles(lSh.clone().addScaledVector(dir, 0.42));
+        wantR = avoidObstacles(new THREE.Vector3(rSh.x - 0.10, 1.08 - talk * 0.04, 0.12));
+        wantLook = ch.target.clone().lerp(new THREE.Vector3(sf.bodyX, 1.35, 2.5), 0.42 + 0.25 * Math.sin(t * 1.4));
+      } else if (ch.handMode === 'both') {
+        wantR = avoidObstacles(new THREE.Vector3(rSh.x - 0.16, 1.14 + talk * 0.05, 0.20));
+        wantL = avoidObstacles(new THREE.Vector3(lSh.x + 0.16, 1.14 - talk * 0.05, 0.20));
+      } else {
+        wantR = avoidObstacles(new THREE.Vector3(rSh.x - 0.26, 1.24 + talk * 0.05, 0.16));
+        wantL = avoidObstacles(new THREE.Vector3(lSh.x + 0.26, 1.24 - talk * 0.05, 0.16));
+      }
+
+      sf.rHand.lerp(wantR, Math.min(1, dt * 6.5));
+      sf.lHand.lerp(wantL, Math.min(1, dt * 6.5));
+      sf.lookAt.lerp(wantLook, Math.min(1, dt * 5.0));
+
+      const rArm = solveTwoBoneIK(rSh, sf.rHand, 0.28, 0.26, new THREE.Vector3(-0.7, -0.3, -0.4));
+      const lArm = solveTwoBoneIK(lSh, sf.lHand, 0.28, 0.26, new THREE.Vector3( 0.7, -0.3, -0.4));
+      // Enforce elbow clearance above desk too!
+      rArm.elbowPos = avoidObstacles(rArm.elbowPos, 0.04);
+      lArm.elbowPos = avoidObstacles(lArm.elbowPos, 0.04);
+
+      const rLeg = solveTwoBoneIK(rHip, rFoot, 0.41, 0.40, new THREE.Vector3(-0.1, 0, 1.0));
+      const lLeg = solveTwoBoneIK(lHip, lFoot, 0.41, 0.40, new THREE.Vector3( 0.1, 0, 1.0));
+
+      headGroup.position.copy(head);
+      headGroup.lookAt(sf.lookAt);
+
+      placeBone(bones.torso, pelvis, neck);
+      placeBone(bones.shBar, rSh, lSh);
+      placeBone(bones.hipBar, rHip, lHip);
+      placeBone(bones.rUA, rSh, rArm.elbowPos);
+      placeBone(bones.rFA, rArm.elbowPos, rArm.wristPos);
+      placeBone(bones.lUA, lSh, lArm.elbowPos);
+      placeBone(bones.lFA, lArm.elbowPos, lArm.wristPos);
+      placeBone(bones.rTh, rHip, rLeg.elbowPos);
+      placeBone(bones.rSh, rLeg.elbowPos, rLeg.wristPos);
+      placeBone(bones.lTh, lHip, lLeg.elbowPos);
+      placeBone(bones.lSh, lLeg.elbowPos, lLeg.wristPos);
+
+      ptsMesh.neck.position.copy(neck); ptsMesh.pelvis.position.copy(pelvis);
+      ptsMesh.rSh.position.copy(rSh); ptsMesh.rEl.position.copy(rArm.elbowPos); ptsMesh.rWr.position.copy(rArm.wristPos);
+      ptsMesh.lSh.position.copy(lSh); ptsMesh.lEl.position.copy(lArm.elbowPos); ptsMesh.lWr.position.copy(lArm.wristPos);
+      ptsMesh.rHip.position.copy(rHip); ptsMesh.rKn.position.copy(rLeg.elbowPos);
+      ptsMesh.lHip.position.copy(lHip); ptsMesh.lKn.position.copy(lLeg.elbowPos);
+
+      if (isPointing) {
+        const handOrigin = ch.handMode === 'right' ? rArm.wristPos : lArm.wristPos;
+        placeBone(bones.wand, handOrigin, ch.target);
+        ptsMesh.tip.position.copy(ch.target);
+        bones.wand.visible = true;
+        ptsMesh.tip.visible = true;
+        pointerHalo.visible = true;
+        pointerHalo.position.copy(ch.target);
+        pointerHalo.lookAt(camera.position);
+        pointerHalo.scale.setScalar(1.0 + Math.sin(t * 6.0) * 0.14);
+      } else {
+        bones.wand.visible = false;
+        ptsMesh.tip.visible = false;
+        pointerHalo.visible = false;
+      }
+    }
+
+    // =========================================================================
+    // 6. CHAPTER PLAYBACK & CAMERA DIRECTOR
+    // =========================================================================
+    let currentChapter = 0;
+    let isPlaying = true;
+    let camMode = 'auto';
+    let chapterElapsed = 0;
+    const CHAPTER_DURATION = 5.5;
+
+    const desiredCamPos = new THREE.Vector3(...CHAPTERS[0].cam.pos);
+    const desiredCamTarget = new THREE.Vector3(...CHAPTERS[0].cam.target);
+
+    const stepDots = document.getElementById('stepDots');
+    CHAPTERS.forEach((ch, idx) => {
+      const b = document.createElement('button');
+      b.className = 'dot-btn';
+      b.textContent = ch.short;
+      b.onclick = () => selectChapter(idx);
+      stepDots.appendChild(b);
+    });
+
+    function updateCamPreset() {
+      const ch = CHAPTERS[currentChapter];
+      if (camMode === 'auto') {
+        desiredCamPos.set(...ch.cam.pos);
+        desiredCamTarget.set(...ch.cam.target);
+      } else if (camMode === 'wide') {
+        desiredCamPos.set(0.0, 1.58, 3.65);
+        desiredCamTarget.set(0.0, 0.98, 0.30);
+      }
+      document.getElementById('btnCamAuto').classList.toggle('active', camMode === 'auto');
+      document.getElementById('btnCamWide').classList.toggle('active', camMode === 'wide');
+    }
+
+    function selectChapter(idx) {
+      currentChapter = (idx + CHAPTERS.length) % CHAPTERS.length;
+      chapterElapsed = 0;
+      const ch = CHAPTERS[currentChapter];
+      document.getElementById('stepBadge').textContent = ch.badge;
+      document.getElementById('stageMetric').textContent = ch.metric;
+      document.getElementById('subText').textContent = ch.text;
+      document.querySelectorAll('.dot-btn').forEach((b, i) => b.classList.toggle('active', i === currentChapter));
+      updateCamPreset();
+    }
+
+    document.getElementById('btnPrev').onclick = () => selectChapter(currentChapter - 1);
+    document.getElementById('btnNext').onclick = () => selectChapter(currentChapter + 1);
+    document.getElementById('btnPlay').onclick = (e) => {
+      isPlaying = !isPlaying;
+      e.target.classList.toggle('active', isPlaying);
+      e.target.textContent = isPlaying ? '⏸ Đang diễn' : '▶ Tiếp tục';
+    };
+    document.getElementById('btnCamAuto').onclick = () => { camMode = 'auto'; updateCamPreset(); };
+    document.getElementById('btnCamWide').onclick = () => { camMode = 'wide'; updateCamPreset(); };
+    controls.addEventListener('start', () => { camMode = 'free'; updateCamPreset(); });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    selectChapter(0);
+    const clock = new THREE.Clock();
+    (function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+
+      // Gentle ambient rotation of planets & galaxy disk!
+      earthMesh.rotation.y = t * 0.6;
+      jupiterMesh.rotation.y = t * 0.35;
+      saturnBody.rotation.y = t * 0.4;
+      galaxyDisk.rotation.y = -t * 0.12;
+
+      if (isPlaying) {
+        chapterElapsed += dt;
+        if (chapterElapsed >= CHAPTER_DURATION) selectChapter(currentChapter + 1);
+      }
+
+      updateStickFigure(CHAPTERS[currentChapter], dt, t);
+
+      if (camMode !== 'free') {
+        camera.position.lerp(desiredCamPos, Math.min(1, dt * 3.2));
+        controls.target.lerp(desiredCamTarget, Math.min(1, dt * 3.5));
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
